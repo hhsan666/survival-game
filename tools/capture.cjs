@@ -1,0 +1,178 @@
+// Takes Gloamfen's screenshots by playing the game with ordinary keyboard input (see driver.cjs):
+// the Endless Fen from the title menu, a day of gathering and building, two nights, the fall, the journal.
+//   node tools/capture.cjs [outDir]      (needs Playwright's Chromium; writes candidate JPEGs to outDir)
+const fs = require('node:fs');
+const path = require('node:path');
+const { ROOT, startServer, openGame, makeBot } = require('./driver.cjs');
+
+const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, 'tools', 'out'));
+const PORT = 8200 + Math.floor(Math.random() * 500);
+const SEED = Number(process.env.SEED ?? 11);
+
+async function main() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const server = await startServer(PORT);
+  const { browser, page, problems } = await openGame({ port: PORT, query: `?fresh=1&mute=1&seed=${SEED}` });
+  const bot = makeBot(page);
+  const shot = async (name, quality = 88) => {
+    const file = path.join(OUT, `${name}.jpg`);
+    await page.screenshot({ path: file, type: 'jpeg', quality });
+    console.log(`shot ${name} (${fs.statSync(file).size} bytes)`);
+  };
+  try {
+    // Title → The Endless Fen.
+    await bot.press('ArrowDown');
+    await bot.press('ArrowDown');
+    await bot.press('Enter');
+    await bot.wait(600);
+    let s = await bot.snap();
+    const campCenter = s.run.player.x;
+    const willow = s.run.nodes.filter((n) => n.kind === 'willow').sort((a, b) => Math.abs(a.x - campCenter) - Math.abs(b.x - campCenter))[0];
+    const campX = willow.x + (willow.x < campCenter ? 150 : -150);
+    console.log('camp at', Math.round(campX), 'willow at', Math.round(willow.x));
+
+    // Day 1: wood and resin from the willow carr, stone and flint from the hummock, reeds near camp.
+    await bot.gather('willow', 'wood', 7, { near: campX - 300 });
+    await bot.gather('deadfall', 'wood', 3);
+    await bot.gather('rock', 'stone', 4, { near: 500 });
+    s = await bot.snap();
+    if (bot.count(s, 'flint') < 1) await bot.gather('rock', 'flint', 1, { maxNodes: 3 });
+    await bot.gather('reeds', 'reed', 7, { near: campX });
+    s = await bot.snap();
+    console.log('satchel', JSON.stringify(s.run.satchel.filter(Boolean)));
+
+    // Build the camp: fire in the middle, a palisade each side, a drying rack, then a spear and a torch.
+    await bot.walkTo(campX);
+    await bot.build(0, 1); // campfire to the east of Tamsin
+    await bot.walkTo(campX - 70);
+    await bot.build(1, -1); // west palisade
+    await bot.walkTo(campX + 120);
+    await bot.build(1, 1); // east palisade
+    await bot.walkTo(campX + 20);
+    await bot.build(4, -1); // drying rack beside the fire
+    await bot.craft(2); // eel spear
+    await bot.craft(3); // pitch torch (if resin was found)
+    s = await bot.snap();
+    console.log('built', JSON.stringify(s.run.structures.map((x) => x.id)), 'clock', s.run.clock.label);
+
+    // Day scene: chop the camp willow beside what was built.
+    await bot.gather('willow', 'wood', 2, { near: willow.x, maxNodes: 1 });
+    s = await bot.snap();
+    const w2 = s.run.nodes.find((n) => n.kind === 'willow' && n.amount > 0 && Math.abs(n.x - campX) < 260);
+    if (w2) {
+      const side = s.run.player.x < w2.x ? -1 : 1;
+      await bot.walkTo(w2.x + side * 34);
+      await bot.face(-side);
+      await bot.press('KeyE');
+      await bot.wait(700);
+      await shot('day-a');
+      await bot.wait(500);
+      await shot('day-b');
+    }
+
+    // Eels: spear them at the nearest pool, hang them on the rack.
+    await bot.selectSlotOf('spear');
+    await bot.gather('eels', 'eel', 2, { maxNodes: 2 });
+    await bot.walkTo(campX + 5);
+    await bot.face(-1);
+    for (let i = 0; i < 2; i += 1) await bot.press('KeyE');
+    await bot.selectSlotOf('torch');
+
+    // Rest by the fire to dusk; spend the last light; hold the camp through night 1.
+    await feedFire(bot, 1);
+    await bot.walkTo(campX - 30);
+    s = await bot.restUntil((q) => q.run.dusk || q.run.clock.phase === 'dusk');
+    await duskChoice(bot);
+    await holdCamp(bot, campX, async () => false, 1);
+    // Day 2: feed the fire, rest through the day at it, then night 2: the pack.
+    await feedFire(bot, 2);
+    await bot.restUntil((q) => q.run.dusk || q.run.clock.isNight, 200000);
+    await duskChoice(bot);
+    let covers = 0;
+    await holdCamp(bot, campX, async (q) => {
+      const p = q.run.player;
+      const close = q.run.creatures.filter((c) => c.kind === 'hound' && Math.abs(c.x - p.x) < 170);
+      const hot = close.some((c) => c.state === 'LUNGE' || c.state === 'CHARGE');
+      if (q.run.clock.isNight && close.length >= 2 && hot && covers < 6) {
+        await shot(`cover-${covers}`);
+        covers += 1;
+      }
+      return covers >= 6;
+    }, 2);
+    // Let the night take her: step out of the light toward the pack.
+    for (let i = 0; i < 160; i += 1) {
+      s = await bot.snap();
+      if (s.run.over) break;
+      const h = s.run.creatures.filter((c) => c.kind === 'hound')[0];
+      await bot.walkTo(h ? h.x : campX - 400, { tolerance: 20, run: false });
+      await bot.wait(100);
+    }
+    await bot.wait(2500);
+    await bot.press('Digit1');
+    await bot.wait(1200);
+    await shot('results-a');
+    await bot.wait(900);
+    await shot('results-b');
+    await bot.press('KeyJ');
+    await bot.wait(700);
+    await shot('journal');
+    s = await bot.snap();
+    console.log('final', JSON.stringify({ mode: s.mode, records: s.records.runs, falls: s.records.falls }));
+  } finally {
+    console.log('console problems:', problems.console.length, problems.console.slice(0, 5));
+    console.log('blocked requests:', problems.blocked.length, problems.blocked.slice(0, 5));
+    await browser.close();
+    server.kill();
+  }
+}
+
+async function feedFire(bot, times) {
+  for (let i = 0; i < times; i += 1) {
+    const s = await bot.snap();
+    const fire = s.run.structures.find((x) => x.id === 'campfire');
+    if (!fire || !(bot.count(s, 'wood') || bot.count(s, 'peat'))) return;
+    await bot.walkTo(fire.x - 30, { tolerance: 12 });
+    await bot.press('KeyF');
+  }
+}
+
+async function duskChoice(bot) {
+  const s = await bot.snap();
+  if (!s.run.dusk) return;
+  const peat = bot.count(s, 'peat');
+  const wood = bot.count(s, 'wood');
+  if (peat >= 2) await bot.press('Digit3');
+  else if (wood >= 3) await bot.press('Digit1');
+  else await bot.press('Space');
+  await bot.wait(300);
+  const q = await bot.snap();
+  if (q.run.dusk) await bot.press('Space');
+}
+
+/** Stay by the fire through the night: stoke it, swing the torch at anything close, stop at dawn. */
+async function holdCamp(bot, campX, onTick, night) {
+  for (let i = 0; i < 2000; i += 1) {
+    const s = await bot.snap();
+    if (s.run.over) return;
+    if (s.run.dusk) await bot.press('Space');
+    if (await onTick(s)) return;
+    if (!s.run.clock.isNight && s.run.stats.nightsSurvived >= night) return;
+    const p = s.run.player;
+    const fire = s.run.structures.find((x) => x.id === 'campfire');
+    if (fire && fire.fuel < 90 && (bot.count(s, 'peat') || bot.count(s, 'wood'))) {
+      await bot.walkTo(fire.x - 30, { tolerance: 12 });
+      await bot.press('KeyF');
+    }
+    const near = s.run.creatures.filter((c) => c.kind !== 'hog' && Math.abs(c.x - p.x) < 80).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+    if (near) {
+      await bot.face(Math.sign(near.x - p.x) || 1);
+      await bot.press('KeyE');
+    } else if (Math.abs(p.x - (campX - 30)) > 40) await bot.walkTo(campX - 30, { tolerance: 20 });
+    else await bot.wait(120);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
