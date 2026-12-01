@@ -167,7 +167,8 @@ async function holdCamp(bot, campX, onTick, night) {
     if (await onTick(s)) return;
     if (!s.run.clock.isNight && s.run.stats.nightsSurvived >= night) return;
     const p = s.run.player;
-    if (s.run.vitals.hunger < 45) await bot.press('KeyQ');
+    const food = s.run.satchel.some((x) => x && ['berries', 'driedEel', 'roastEel', 'berryCake', 'stew', 'mushroom'].includes(x.id));
+    if (s.run.vitals.hunger < 45 && food) await bot.press('KeyQ');
     const fire = s.run.structures.find((x) => x.id === 'campfire');
     if (fire && fire.fuel < 120 && (bot.count(s, 'peat') || bot.count(s, 'wood'))) {
       await bot.walkTo(fire.x - 30, { tolerance: 12 });

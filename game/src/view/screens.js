@@ -202,7 +202,7 @@ export function drawDusk(ctx, run, hits) {
 }
 
 /** Results: the headline, health/hunger/warmth over the run with its events, why it ended, how to do better. */
-export function drawResults(ctx, run, keepsakeOffer, chosenKeepsake, t, hits) {
+export function drawResults(ctx, run, keepsakeOffer, chosenKeepsake, t, hits, previous = null) {
   ctx.fillStyle = 'rgba(10,6,4,0.6)';
   ctx.fillRect(0, 0, W, H);
   const x = 36, y = 24, w = W - 72, h = H - 48;
@@ -219,8 +219,8 @@ export function drawResults(ctx, run, keepsakeOffer, chosenKeepsake, t, hits) {
   if (run.fall) {
     text(ctx, 'WHY IT ENDED', x + 18, fy, 14, '#a8321e');
     run.fall.lines.forEach((l, i) => text(ctx, `• ${l}`, x + 18, fy + 20 + i * 17, 12, INK.ink, 'left', 'normal'));
-    text(ctx, 'HOW TO FIX IT', x + 18, fy + 64, 14, '#2f6a2a');
-    run.fall.fixes.forEach((l, i) => text(ctx, `→ ${l}`, x + 18, fy + 84 + i * 17, 12, '#2a4a1a', 'left', 'normal'));
+    text(ctx, 'HOW TO FIX IT', x + 18, fy + 62, 14, '#2f6a2a');
+    run.fall.fixes.forEach((l, i) => text(ctx, `→ ${l}`, x + 18, fy + 80 + i * 16, 12, '#2a4a1a', 'left', 'normal'));
   } else {
     text(ctx, 'HOW THE NIGHTS WENT', x + 18, fy, 14, '#2f6a2a');
     [`Lowest health ${Math.round(run.stats.lowestHealth)} · hits taken ${run.stats.hitsTaken} · walls breached ${run.stats.breaches}`, `Fires kept: ${run.stats.darkNight ? 'a night went dark' : 'lit every night'} · max pack ${run.stats.maxPack}`, `Dusk choices: ${run.stats.choices.join(', ') || 'none'}`].forEach((l, i) => text(ctx, `• ${l}`, x + 18, fy + 20 + i * 17, 12, INK.ink, 'left', 'normal'));
@@ -228,7 +228,8 @@ export function drawResults(ctx, run, keepsakeOffer, chosenKeepsake, t, hits) {
   const s = run.stats;
   const gathered = Object.values(s.gathered).reduce((a, b) => a + b, 0);
   const built = Object.values(s.built).reduce((a, b) => a + b, 0);
-  text(ctx, `Meals ${s.meals} · Gathered ${gathered} · Built ${built} · Crafted ${Object.values(s.crafted).reduce((a, b) => a + b, 0)} · Driven off ${s.kills} · Snared ${s.snared}`, x + 18, fy + 128, 12, '#5a3a22', 'left', 'normal');
+  text(ctx, `Meals ${s.meals} · Gathered ${gathered} · Built ${built} · Crafted ${Object.values(s.crafted).reduce((a, b) => a + b, 0)} · Driven off ${s.kills} · Snared ${s.snared}`, x + 18, fy + 136, 12, '#5a3a22', 'left', 'normal');
+  drawNightTable(ctx, run, x + 18, fy + 150, 520, previous);
   // Keepsakes: pick one to carry into the next run.
   const kx = x + 556;
   text(ctx, 'CARRY ONE KEEPSAKE INTO THE NEXT RUN', kx, fy, 13, '#7a2e1a');
@@ -242,6 +243,24 @@ export function drawResults(ctx, run, keepsakeOffer, chosenKeepsake, t, hits) {
     hits.push({ x: kx, y: ky, w: w - 574, h: 36, action: { type: 'keepsake', id } });
   });
   text(ctx, 'R retry camp · N next camp · J journal · Esc title', x + w - 18, y + h - 14, 12, '#7a4a2a', 'right', 'normal');
+}
+
+/** Night by night: hunters, hits, walls lost and dark seconds, then this run against the last. */
+function drawNightTable(ctx, run, x, y, w, previous) {
+  const cols = [['NIGHT', 0], ['HUNTERS', 70], ['HITS', 160], ['DAMAGE', 220], ['WALLS LOST', 300], ['DARK', 400], ['RESULT', 455]];
+  roundRect(ctx, x, y, w, 20 + Math.max(1, run.nightLog.length) * 17 + 4, 6);
+  ctx.fillStyle = 'rgba(42,29,20,0.08)';
+  ctx.fill();
+  cols.forEach(([h, dx]) => text(ctx, h, x + 8 + dx, y + 15, 10, '#7a2e1a'));
+  run.nightLog.slice(-4).forEach((n, i) => {
+    const ry = y + 32 + i * 17;
+    const cells = [`${n.night}`, `${n.hunters}`, `${n.hits}`, `${Math.round(n.damage)}`, `${n.breaches}`, `${Math.round(n.darkSeconds)} s`, n.survived ? 'survived' : 'fell'];
+    cells.forEach((c, k) => text(ctx, c, x + 8 + cols[k][1], ry, 12, k === 6 ? (n.survived ? '#2f6a2a' : '#a8321e') : INK.ink, 'left', k === 6 ? 'bold' : 'normal'));
+  });
+  if (previous) {
+    const d = run.stats.nightsSurvived - previous.nights;
+    text(ctx, `Last run: ${previous.nights} night${previous.nights === 1 ? '' : 's'} · this run: ${run.stats.nightsSurvived} (${d >= 0 ? '+' : ''}${d}) · hits ${previous.hits} → ${run.stats.hitsTaken}`, x + w, y + 15, 10, '#5a3a22', 'right', 'normal');
+  }
 }
 
 function drawGraph(ctx, run, x, y, w, h) {
@@ -262,10 +281,19 @@ function drawGraph(ctx, run, x, y, w, h) {
       ctx.fillRect(px(tl[i - 1].t), y + 4, px(tl[i].t) - px(tl[i - 1].t) + 1, h - 8);
     }
   }
+  for (const v of [0, 50, 100]) {
+    ctx.strokeStyle = 'rgba(239,226,196,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 10, py(v));
+    ctx.lineTo(x + w - 10, py(v));
+    ctx.stroke();
+    text(ctx, `${v}`, x + w - 12, py(v) - 3, 9, '#a89878', 'right', 'normal');
+  }
   const series = [['health', INK.blood], ['hunger', INK.hunger], ['warmth', INK.warmth]];
   for (const [key, color] of series) {
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = key === 'health' ? 4 : 2.5;
     ctx.beginPath();
     tl.forEach((p, i) => (i ? ctx.lineTo(px(p.t), py(p[key])) : ctx.moveTo(px(p.t), py(p[key]))));
     ctx.stroke();

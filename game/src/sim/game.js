@@ -24,7 +24,7 @@ export function createRun({ camp, seed, keepsakes = [] }) {
       invuln: 0, hurtFlash: 0, selected: 0, torchLit: false, torchBurn: 0, resting: false, wading: false, inHut: false, step: 0,
     },
     vitals: createVitals(), satchel: createSatchel(slots), structures: [], creatures: [],
-    events: [], timeline: [], fx: [], floaters: [], replay: [], banner: null, dusk: null, tonight: null, duskAsked: false,
+    events: [], timeline: [], fx: [], floaters: [], replay: [], nightLog: [], banner: null, dusk: null, tonight: null, duskAsked: false,
     fireBonus: 1, wispDrain: 0, buildMode: false, buildIndex: 0, over: false, won: false, fall: null, timeScale: 1, shake: 0,
     say: null, sayQueue: [], lastSay: {}, nightStartedAt: 0,
     stats: { gathered: {}, crafted: {}, built: {}, meals: 0, kills: 0, snared: 0, breaches: 0, hitsTaken: 0, damageTaken: 0, maxPack: 0, lowestHealth: 100, torchUsed: false, wadeNight: 0, darkNight: false, froze: false, nightsSurvived: 0, choices: [] },
@@ -349,6 +349,10 @@ function hitPlayer(run, damage, cause, by) {
   p.action = null;
   run.shake = Math.min(1, run.shake + 0.6);
   run.stats.hitsTaken += 1;
+  if (run.clock.isNight && run.nightLog.length) {
+    run.nightLog.at(-1).hits += 1;
+    run.nightLog.at(-1).damage += damage;
+  }
   run.stats.damageTaken += damage;
   run.fx.push({ type: 'blood', x: p.x, y: p.y - 34 });
   note(run, `−${damage} ${BESTIARY[cause]?.name ?? ''}`.trim(), '#ff5a4a', p.x, p.y - 84);
@@ -387,6 +391,8 @@ function checkGoal(run) {
 }
 
 function note(run, text, color, x, y) {
+  // The same words already floating are not stacked again.
+  if (run.floaters.some((f) => f.text === text && f.t < 1.2)) return null;
   run.floaters.push({ text, color, x: x ?? run.player.x, y: y ?? run.player.y - 92, t: 0 });
   return null;
 }

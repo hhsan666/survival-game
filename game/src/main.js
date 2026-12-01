@@ -26,6 +26,8 @@ function startRun(camp) {
 function finishRun() {
   const run = app.run;
   app.recorded = true;
+  app.previous = records.lastRun ?? null;
+  records.lastRun = { nights: run.stats.nightsSurvived, hits: run.stats.hitsTaken };
   recordRun(records, run);
   const pool = KEEPSAKES.map((k) => k.id).filter((id) => !records.keepsakes.includes(id));
   app.offer = [];
@@ -141,6 +143,9 @@ function updatePlay(dt) {
   };
   if (intent.build) app.craftOpen = false;
   app.acc += dt;
+  // A frame shorter than one step still carries its key presses: never drop an E, a Space or a dusk choice.
+  const pressedSomething = intent.jump || intent.use || intent.eat || intent.stoke || intent.build || intent.slot !== null || intent.choice !== null;
+  if (pressedSomething && app.acc < STEP) app.acc = STEP;
   let first = true;
   while (app.acc >= STEP) {
     const steps = run.timeScale > 1 ? run.timeScale : 1;
@@ -312,7 +317,7 @@ function render() {
     if (run.dusk) drawDusk(ctx, run, app.hits);
     if (app.paused) drawPause(ctx, app.hits);
   } else if (app.t - app.resultsAt > 0.8) {
-    drawResults(ctx, run, app.offer, app.chosen, app.t, app.hits);
+    drawResults(ctx, run, app.offer, app.chosen, app.t, app.hits, app.previous);
   }
 }
 
