@@ -137,12 +137,16 @@ async function main() {
       }
       return covers >= 8 || (nightStart !== null && q.run.time - nightStart > (COVER_NIGHT >= 3 ? 55 : 40));
     }, COVER_NIGHT);
-    // Let the night take her: step out of the light toward the pack.
+    // Let the night take her: put the torch away (an empty hand gives no light) and step out toward the pack.
+    s = await bot.snap();
+    const empty = s.run.satchel.findIndex((slot) => slot === null);
+    if (empty >= 0) await bot.press(empty === 9 ? 'Digit0' : `Digit${empty + 1}`);
     for (let i = 0; i < 160; i += 1) {
       s = await bot.snap();
       if (s.run.over) break;
-      const h = s.run.creatures.filter((c) => c.kind === 'hound')[0];
-      await bot.walkTo(h ? h.x : campX - 400, { tolerance: 20, run: false });
+      const hunters = s.run.creatures.filter((c) => (c.kind === 'hound' || c.kind === 'stalker') && c.state !== 'FLEE' && c.state !== 'FADE');
+      const h = hunters.sort((a, b) => Math.abs(a.x - s.run.player.x) - Math.abs(b.x - s.run.player.x))[0];
+      await bot.walkTo(h ? h.x : campX - 600, { tolerance: 20, run: false });
       await bot.wait(100);
     }
     await bot.wait(2500);
