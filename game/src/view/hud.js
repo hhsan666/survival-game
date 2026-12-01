@@ -414,7 +414,7 @@ export function drawBuiltLabels(ctx, run, cam) {
     if (s.id === 'campfire' || s.id === 'brazier') label = `YOUR ${ITEMS[s.id].name.toUpperCase()} · ${s.fuel > 0 ? `${Math.round(s.fuel)}s` : 'OUT'}`;
     else if (s.id === 'rack') label = `YOUR RACK · ${s.drying.length} eel${s.drying.length === 1 ? '' : 's'}`;
     else if (s.id === 'snare') label = `SNARE · ${s.armed ? 'SET' : 'SPRUNG'}`;
-    else if (s.id === 'lantern') label = `LANTERN · ${Math.round(s.fuel)}s`;
+    else if (s.id === 'lantern') label = s.fuel > 0 ? `YOUR LANTERN · ${Math.round(s.fuel)}s` : 'YOUR LANTERN · OUT';
     else label = `YOUR ${ITEMS[s.id].name.replace('Reed ', '').toUpperCase()} ${Math.round(s.hp)}/${s.maxHp}`;
     ctx.font = font(11);
     const w = ctx.measureText(label).width + 12;

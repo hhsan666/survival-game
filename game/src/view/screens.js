@@ -258,8 +258,10 @@ function drawNightTable(ctx, run, x, y, w, previous) {
     cells.forEach((c, k) => text(ctx, c, x + 8 + cols[k][1], ry, 12, k === 6 ? (n.survived ? '#2f6a2a' : '#a8321e') : INK.ink, 'left', k === 6 ? 'bold' : 'normal'));
   });
   if (previous) {
+    // This run against the last one, on its own line under the table.
     const d = run.stats.nightsSurvived - previous.nights;
-    text(ctx, `Last run: ${previous.nights} night${previous.nights === 1 ? '' : 's'} · this run: ${run.stats.nightsSurvived} (${d >= 0 ? '+' : ''}${d}) · hits ${previous.hits} → ${run.stats.hitsTaken}`, x + w, y + 15, 10, '#5a3a22', 'right', 'normal');
+    const below = y + 20 + Math.max(1, Math.min(4, run.nightLog.length)) * 17 + 18;
+    text(ctx, `VS LAST RUN: nights ${previous.nights} → ${run.stats.nightsSurvived} (${d >= 0 ? '+' : ''}${d}) · hits taken ${previous.hits} → ${run.stats.hitsTaken}`, x + 8, below, 11, '#5a2a14', 'left', 'bold');
   }
 }
 

@@ -807,6 +807,17 @@ export function drawLighting(ctx, darkCanvas, run, cam, t) {
     ctx.fillStyle = g;
     ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
   }
+  // A warm halo on Tamsin herself, so she reads in front of anything that crowds her at night.
+  const p = run.player;
+  if (p.alive) {
+    const [px, py] = worldToScreen(cam, p.x, p.y - 40);
+    const r = 62 * cam.zoom;
+    const g = ctx.createRadialGradient(px, py, 4, px, py, r);
+    g.addColorStop(0, `rgba(255,190,120,${0.22 * Math.min(1, night * 1.4)})`);
+    g.addColorStop(1, 'rgba(255,190,120,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(px - r, py - r, r * 2, r * 2);
+  }
   ctx.restore();
 }
 
