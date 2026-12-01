@@ -113,11 +113,12 @@ async function main() {
       if (q.run.clock.isNight && nightStart === null) nightStart = q.run.time;
       const close = q.run.creatures.filter((c) => c.kind === 'hound' && Math.abs(c.x - p.x) < 190);
       const hot = close.some((c) => c.state === 'LUNGE' || c.state === 'CHARGE');
-      if (q.run.clock.isNight && close.length >= 2 && hot && covers < 8) {
+      const stalkerInView = COVER_NIGHT < 3 || q.run.creatures.some((c) => c.kind === 'stalker' && Math.abs(c.x - p.x) < 300);
+      if (q.run.clock.isNight && close.length >= 2 && hot && stalkerInView && covers < 8) {
         await shot(`cover-${covers}`);
         covers += 1;
       }
-      return covers >= 8 || (nightStart !== null && q.run.time - nightStart > 40);
+      return covers >= 8 || (nightStart !== null && q.run.time - nightStart > (COVER_NIGHT >= 3 ? 55 : 40));
     }, COVER_NIGHT);
     // Let the night take her: step out of the light toward the pack.
     for (let i = 0; i < 160; i += 1) {

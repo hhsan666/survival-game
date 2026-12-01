@@ -11,19 +11,30 @@ export function createCamera() {
   return { x: WORLD.campX, y: 0, zoom: 1.6, lead: 0 };
 }
 
-/** Follow Tamsin, lean toward the nearest hunter so it shows before it arrives, and close in when one is near. */
+/**
+ * Follow Tamsin and frame the hunters around her, so danger shows before it arrives: with hunters close the
+ * camera closes in (up to 2.2×) but widens (down to 1.8×) to keep every one within 300 of her on screen.
+ */
 export function updateCamera(cam, run, dt, force) {
   const p = run.player;
   let lead = p.facing * 50;
   let nearest = null;
+  let lo = p.x;
+  let hi = p.x;
   for (const c of run.creatures) {
     if (c.kind === 'hog' && c.state === 'GRAZE') continue;
     const d = Math.abs(c.x - p.x);
     if (d < 520 && (!nearest || d < Math.abs(nearest.x - p.x))) nearest = c;
+    if (d < 300) {
+      lo = Math.min(lo, c.x);
+      hi = Math.max(hi, c.x);
+    }
   }
   if (nearest) lead = Math.max(-170, Math.min(170, (nearest.x - p.x) * 0.45));
+  if (hi - lo > 40) lead = Math.max(-190, Math.min(190, (lo + hi) / 2 - p.x));
   const close = nearest && Math.abs(nearest.x - p.x) < 260;
-  const zoom = force?.zoom ?? (close ? 2.2 : p.resting ? 1.4 : 1.65);
+  const framed = Math.max(1.8, Math.min(2.2, VIEW.width / (hi - lo + 340)));
+  const zoom = force?.zoom ?? (close ? framed : p.resting ? 1.4 : 1.65);
   const k = force ? 1 : Math.min(1, dt * 2.6);
   cam.lead += (lead - cam.lead) * k;
   cam.x += (p.x + cam.lead - cam.x) * (force ? 1 : Math.min(1, dt * 4));
