@@ -118,6 +118,7 @@ export function damageStructure(run, s, amount, by) {
   s.hitFlash = 1;
   if (s.hp === 0) {
     run.events.push({ t: run.time, kind: 'breach', text: `${BUILD_BY_ID[s.id] ? s.id : 'wall'} torn down by ${by}`, x: s.x });
+    if (!run.banner || run.banner.t < 1) run.banner = { text: 'WALL DOWN', sub: `Your ${s.id} was torn down by ${by}`, t: 3 };
     run.stats.breaches += 1;
     if (run.nightLog?.length && run.clock?.isNight) run.nightLog.at(-1).breaches += 1;
   }

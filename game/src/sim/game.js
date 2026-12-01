@@ -430,7 +430,12 @@ function tickChatter(run, dt, pack) {
   want('dusk', c.phase === 'dusk');
   want('pack', pack >= 3);
   const charging = run.creatures.some((x) => x.kind === 'hound' && (x.state === 'CHARGE' || x.state === 'LUNGE'));
-  if (pack >= 3 && charging && run.packBannerNight !== c.day) {
+  const raking = run.creatures.some((x) => x.kind === 'stalker' && (x.state === 'RAKE' || x.state === 'STRIKE'));
+  if (raking && run.stalkerBannerNight !== c.day) {
+    run.stalkerBannerNight = c.day;
+    run.banner = { text: 'THE REEDSTALKER', sub: 'Tall as the reeds — it rakes the walls down when the fire burns low', t: 5 };
+    run.events.push({ t: run.time, kind: 'pack', text: 'The Reedstalker reached the camp' });
+  } else if (pack >= 3 && charging && run.packBannerNight !== c.day) {
     run.packBannerNight = c.day;
     run.banner = { text: `PACK CHARGE ×${pack}`, sub: 'Three or more hounds run straight through the firelight', t: 5 };
     run.events.push({ t: run.time, kind: 'pack', text: `Pack of ${pack} charged the camp` });
