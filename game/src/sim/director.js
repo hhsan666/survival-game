@@ -48,7 +48,7 @@ export function duskChoices(run) {
     },
   };
   const bank = {
-    key: 3, risk: 'GAMBLE', title: 'Bank the fire high', cost: { peat: 2 }, gain: 'Fire +300 s, light +35% tonight', odds: 'Draws 2 more wisps',
+    key: 3, risk: 'GAMBLE', title: 'Bank the fire high', cost: { peat: 2 }, gain: 'Fire +300 s · light +35%', odds: 'Draws 2 more wisps',
     apply: () => {
       if (fire) stokeFire(fire, 'peat');
       if (fire) fire.fuel = 300;
@@ -79,6 +79,7 @@ export function takeDuskChoice(run, index) {
   const outcome = choice.apply() || choice.gain;
   run.events.push({ t: run.time, kind: 'choice', text: `${choice.title}: ${outcome}` });
   run.dusk.taken = { choice, outcome };
+  run.lastChoice = { night: run.dusk.night, risk: choice.risk, title: choice.title, cost: choice.cost, gain: choice.gain, odds: choice.odds, outcome };
   run.stats.choices.push(choice.risk);
   run.dusk = null;
   return true;

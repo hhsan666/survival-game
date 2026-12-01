@@ -341,6 +341,12 @@ function threatCard(run) {
 
 function voiceCard(run) {
   if (run.say) return { title: run.say.who === 'pip' ? 'PIP THE CROW' : 'TAMSIN', portrait: run.say.who, lines: wrap(`“${run.say.text}”`, 24) };
+  // At night the card recalls what the last light was spent on: the cost paid, what it bought, the risk taken.
+  const choice = run.lastChoice;
+  if (choice && run.clock.isNight && choice.night === run.clock.day) {
+    const cost = Object.entries(choice.cost).map(([k, n]) => `${k[0].toUpperCase()}${k.slice(1)} −${n}`).join(', ');
+    return { title: `DUSK CHOICE · ${choice.risk}`, titleColor: choice.risk === 'SAFE' ? '#2f6a2a' : choice.risk === 'RISKY' ? '#a8701a' : '#b02a1a', lines: [`${choice.title} (${cost})`, `→ ${choice.gain}`, `Risk: ${choice.odds}`] };
+  }
   const g = goalProgress(run);
   if (run.camp.id === 'endless') return { title: 'THE ENDLESS FEN', portrait: 'tamsin', lines: ['Packs grow every night.', `Night ${run.clock.day} · ${run.stats.nightsSurvived} survived so far`] };
   return { title: g.done ? 'GOAL ★ DONE' : 'CAMP GOAL', portrait: 'tamsin', lines: [...wrap(run.camp.goal.label, 30), `${g.have}/${g.need} · ${run.camp.nights - run.stats.nightsSurvived} night(s) left`] };
