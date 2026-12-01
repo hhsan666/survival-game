@@ -74,10 +74,12 @@ async function main() {
     s = await bot.snap();
     console.log('built', JSON.stringify(s.run.structures.map((x) => x.id)), 'clock', s.run.clock.label);
 
-    // Day scene: chop the camp willow beside what was built.
-    await bot.gather('willow', 'wood', 2, { near: willow.x, maxNodes: 1 });
+    // Day scene: gather beside what was built, a willow by the camp if one still stands, else reeds or berries there.
     s = await bot.snap();
-    const w2 = s.run.nodes.find((n) => n.kind === 'willow' && n.amount > 0 && Math.abs(n.x - campX) < 260);
+    const w2 = s.run.nodes
+      .filter((n) => n.amount > 0 && Math.abs(n.x - campX) < 300 && ['willow', 'reeds', 'berries'].includes(n.kind))
+      .sort((a, b) => (a.kind === 'willow' ? 0 : 1) - (b.kind === 'willow' ? 0 : 1) || Math.abs(a.x - campX) - Math.abs(b.x - campX))[0];
+    console.log('day scene at', w2 ? `${w2.kind} ${Math.round(w2.x)} (${w2.amount})` : 'nothing near camp');
     if (w2) {
       const side = s.run.player.x < w2.x ? -1 : 1;
       await bot.walkTo(w2.x + side * 34);
@@ -122,6 +124,10 @@ async function main() {
     if (COVER_NIGHT > 2) await prepareCamp(bot, campX);
     await feedFire(bot, 2);
     await bot.restUntil((q) => q.run.dusk || q.run.clock.isNight, 200000);
+    if ((await bot.snap()).run.dusk) {
+      await bot.wait(700);
+      await shot('dusk');
+    }
     await duskChoice(bot);
     let covers = 0;
     let nightStart = null;
@@ -133,6 +139,7 @@ async function main() {
       const stalkerInView = COVER_NIGHT < 3 || q.run.creatures.some((c) => c.kind === 'stalker' && Math.abs(c.x - p.x) < 300);
       if (q.run.clock.isNight && close.length >= 2 && hot && stalkerInView && covers < 8) {
         await shot(`cover-${covers}`);
+        console.log(`cover-${covers}`, JSON.stringify({ banner: q.run.banner, say: q.run.say, weather: q.run.weather, close: close.length }));
         covers += 1;
       }
       return covers >= 8 || (nightStart !== null && q.run.time - nightStart > (COVER_NIGHT >= 3 ? 55 : 40));

@@ -314,7 +314,7 @@ function render() {
     drawBuildBar(ctx, run, app.cam, app.hits);
     if (app.craftOpen) drawCraftPanel(ctx, run, app.hits);
     else if (!run.dusk && !run.buildMode && !run.creatures.some((c) => c.kind !== 'hog' && Math.abs(c.x - run.player.x) < 320)) drawHint(ctx, contextHint(run));
-    if (run.dusk) drawDusk(ctx, run, app.hits);
+    if (run.dusk) drawDusk(ctx, run, app.hits, app.t);
     if (app.paused) drawPause(ctx, app.hits);
   } else if (app.t - app.resultsAt > 0.8) {
     drawResults(ctx, run, app.offer, app.chosen, app.t, app.hits, app.previous);
@@ -368,7 +368,7 @@ function snapshot() {
     run: run && {
       time: run.time, clock: run.clock, over: run.over, won: run.won, fall: run.fall, dusk: Boolean(run.dusk), weather: run.weatherNow,
       player: { x: run.player.x, facing: run.player.facing, alive: run.player.alive, selected: run.player.selected, wading: run.player.wading, action: run.player.action?.kind ?? null, swing: run.player.swing, torchLit: run.player.torchLit },
-      vitals: { ...run.vitals }, satchel: run.satchel.map((s) => s && { ...s }), buildMode: run.buildMode, buildIndex: run.buildIndex, banner: run.banner?.text ?? null,
+      vitals: { ...run.vitals }, satchel: run.satchel.map((s) => s && { ...s }), buildMode: run.buildMode, buildIndex: run.buildIndex, banner: run.banner?.text ?? null, say: run.say?.who ?? null,
       structures: run.structures.map((s) => ({ id: s.id, x: s.x, hp: s.hp, fuel: s.fuel ?? null })),
       creatures: run.creatures.map((c) => ({ kind: c.kind, x: c.x, state: c.state, hp: c.hp })),
       nodes: run.fen.nodes.map((n) => ({ kind: n.kind, x: n.x, amount: n.amount })), pools: run.fen.pools,

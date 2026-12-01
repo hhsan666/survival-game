@@ -175,7 +175,54 @@ export function drawJournal(ctx, records, selectedCamp, t, hits) {
 }
 
 /** Dusk: three ways to spend the last light, each with its cost, its gain and its odds. */
-export function drawDusk(ctx, run, hits) {
+// What each dusk choice buys, as pictures for its card: [icon, label].
+const DUSK_GAINS = {
+  'Shore up the walls': [['palisade', '+40 HP']],
+  'Stack dry firewood': [['campfire', '+180 s']],
+  'Last forage at the far bank': [['berries', '+3'], ['eel', '+1']],
+  'Bank the fire high': [['campfire', '+300 s']],
+};
+
+/** A dusk card's trade drawn as pictures: what is paid, an arrow, what it buys. */
+function drawTrade(ctx, c, cx, cy) {
+  const cells = [...Object.entries(c.cost).map(([k, n]) => [k, `−${n}`]), ['→', ''], ...(DUSK_GAINS[c.title] ?? [])];
+  const step = 58;
+  cells.forEach(([id, label], i) => {
+    const x = cx - ((cells.length - 1) * step) / 2 + i * step;
+    if (id === '→') {
+      text(ctx, '→', x, cy + 9, 28, '#7a4a2a', 'center');
+      return;
+    }
+    if (id === 'stamina') {
+      roundRect(ctx, x - 22, cy - 8, 44, 16, 6);
+      ctx.fillStyle = '#5f9a45';
+      ctx.fill();
+      text(ctx, 'STAMINA', x, cy + 4, 8, '#fff', 'center');
+    } else drawIcon(ctx, id, x, cy, 36);
+    text(ctx, label, x, cy + 32, 12, label.startsWith('−') ? '#a8321e' : '#2f6a2a', 'center');
+  });
+}
+
+/** What a risky choice may bring, drawn small in the card's corner: a hound, or two wisps. */
+function drawRiskGlyph(ctx, risk, x, y, t) {
+  if (risk === 'SAFE') return;
+  ctx.save();
+  ctx.translate(x, y);
+  if (risk === 'RISKY') {
+    ctx.translate(-4, 8);
+    ctx.scale(0.44, 0.44);
+    drawHound(ctx, { facing: -1, state: 'STALK', anim: 0, timer: 0, hurtFlash: 0 }, 0.15, t);
+  } else {
+    ctx.scale(0.55, 0.55);
+    ctx.translate(-22, -24);
+    drawWisp(ctx, { phase: 0, vx: 0 }, t);
+    ctx.translate(34, 14);
+    drawWisp(ctx, { phase: 1.7, vx: 0 }, t);
+  }
+  ctx.restore();
+}
+
+export function drawDusk(ctx, run, hits, t = 0) {
   ctx.fillStyle = 'rgba(14,8,20,0.55)';
   ctx.fillRect(0, VIEW.topBand, W, H - VIEW.topBand - VIEW.bottomBand);
   outlinedText(ctx, `DUSK OF DAY ${run.dusk.night} — SPEND THE LAST LIGHT`, W / 2, VIEW.topBand + 50, 30, '#ffd27a', '#1a0c06', 'center', 6);
@@ -194,7 +241,9 @@ export function drawDusk(ctx, run, hits) {
     text(ctx, `Cost: ${cost}`, x + 16, y + 96, 13, c.affordable ? '#5a3a22' : '#a8321e', 'left', 'normal');
     text(ctx, `Gain: ${c.gain}`, x + 16, y + 120, 13, '#2f6a2a', 'left', 'normal');
     text(ctx, `Risk: ${c.odds}`, x + 16, y + 144, 13, colors[c.risk], 'left', 'normal');
-    text(ctx, c.affordable ? `Press ${c.key} or click` : 'Cannot pay', x + 131, y + 208, 12, c.affordable ? '#7a4a2a' : '#a8321e', 'center');
+    drawTrade(ctx, c, x + 131, y + 174);
+    drawRiskGlyph(ctx, c.risk, x + 226, y + 40, t);
+    text(ctx, c.affordable ? `Press ${c.key} or click` : 'Cannot pay', x + 131, y + 222, 12, c.affordable ? '#7a4a2a' : '#a8321e', 'center');
     hits.push({ x, y, w: 262, h: 230, action: { type: 'dusk', index: i } });
   });
   outlinedText(ctx, 'Space: keep the light for the camp (no cost, no gain)', W / 2, VIEW.topBand + 358, 14, '#d9c59b', '#140c08', 'center', 3);

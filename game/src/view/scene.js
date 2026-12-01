@@ -295,6 +295,18 @@ export function drawGround(ctx, run, cam, t) {
       ctx.lineTo(rx + 18, WORLD.waterLevel + 3 + k * 4);
       ctx.stroke();
     }
+    // Rain rings on the water while it drizzles.
+    if (run.weatherNow === 'drizzle') {
+      ctx.lineWidth = 1;
+      for (let k = 0; k < 10; k += 1) {
+        const life = (t * 0.9 + hash(k + pool.x0) * 7) % 1;
+        const rx = pool.x0 + hash(k * 3 + pool.x0 + Math.floor(t * 0.9 + hash(k + pool.x0) * 7)) * (pool.x1 - pool.x0);
+        ctx.strokeStyle = alpha('#dfeaff', 0.55 * (1 - life));
+        ctx.beginPath();
+        ctx.ellipse(rx, WORLD.waterLevel + 3, 3 + life * 12, 1 + life * 2.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
     // Moonlight glints on the water after dark.
     if (dark > 0.5) {
       const mid = (pool.x0 + pool.x1) / 2;
@@ -876,14 +888,33 @@ export function drawLighting(ctx, darkCanvas, run, cam, t) {
 export function drawWeather(ctx, run, t) {
   const w = run.weatherNow;
   if (w === 'drizzle') {
-    ctx.strokeStyle = 'rgba(200,215,235,0.35)';
-    ctx.lineWidth = 1;
+    // Two sheets of rain, the near one longer and brighter, then splashes where it meets the ground.
+    const dark = 1 - run.clock.sun;
+    const tone = dark > 0.5 ? '205,220,240' : '120,135,160';
+    for (const [n, len, a, speed, width] of [[110, 12, 0.3, 480, 1], [70, 20, 0.5, 640, 1.4]]) {
+      ctx.strokeStyle = `rgba(${tone},${a})`;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let i = 0; i < n; i += 1) {
+        const x = (hash(i + len) * (VIEW.width + 60) + t * speed * 0.18) % (VIEW.width + 60) - 30;
+        const y = VIEW.topBand + ((hash(i + 300 + len) * 500 + t * speed) % 500);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - len * 0.35, y + len);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = `rgba(${tone},0.55)`;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    for (let i = 0; i < 140; i += 1) {
-      const x = (hash(i) * VIEW.width + t * 90) % VIEW.width;
-      const y = VIEW.topBand + ((hash(i + 300) * 480 + t * 520) % 480);
-      ctx.moveTo(x, y);
-      ctx.lineTo(x - 5, y + 14);
+    for (let i = 0; i < 26; i += 1) {
+      const life = (t * 2.2 + hash(i + 500) * 5) % 1;
+      const x = hash(i + 600 + Math.floor(t * 2.2 + hash(i + 500) * 5)) * VIEW.width;
+      const y = GROUND_SY + 2 + hash(i + 640) * 8;
+      const r = 2 + life * 5;
+      ctx.moveTo(x - r, y - life * 3);
+      ctx.lineTo(x - r * 0.4, y - 3 - life * 5);
+      ctx.moveTo(x + r, y - life * 3);
+      ctx.lineTo(x + r * 0.4, y - 3 - life * 5);
     }
     ctx.stroke();
   } else if (w === 'fog') {
