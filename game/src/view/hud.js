@@ -384,9 +384,22 @@ export function drawEdgeWarnings(ctx, run, cam, t) {
 
 const BUILT_HEIGHT = { campfire: 58, brazier: 62, palisade: 96, stakes: 82, snare: 34, rack: 66, lantern: 92, hut: 100 };
 
-/** Labels over what Tamsin built ("YOUR PALISADE 62/80"), kept off Tamsin herself and off each other. */
+/** Labels over what Tamsin built ("YOUR PALISADE 62/80"), kept off Tamsin herself and off each other,
+ * and her own name plate on the ground under her feet. */
 export function drawBuiltLabels(ctx, run, cam) {
   const p = run.player;
+  if (p.alive) {
+    const [nx, ny] = worldToScreen(cam, p.x, p.y + 14);
+    ctx.font = font(11);
+    const nw = ctx.measureText('TAMSIN · YOU').width + 12;
+    roundRect(ctx, nx - nw / 2, ny - 12, nw, 16, 5);
+    ctx.fillStyle = 'rgba(20,12,8,0.75)';
+    ctx.fill();
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    text(ctx, 'TAMSIN · YOU', nx, ny, 11, '#ffd27a', 'center');
+  }
   const [px, pHead] = worldToScreen(cam, p.x, p.y - 96);
   const placed = [];
   for (const s of run.structures) {

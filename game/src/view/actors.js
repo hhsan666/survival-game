@@ -428,6 +428,17 @@ export function drawStalker(ctx, c, dark, t) {
   const body = mix(c.hurtFlash > 0 ? '#ffffff' : '#1d2a22', '#020304', dark * 0.3);
   const reach = ['RAKE', 'STRIKE'].includes(c.state) ? 1 : 0;
   const sway = Math.sin(t * 1.3 + c.phase) * 4;
+  // A moonlit rim so the tall dark shape reads against the night sky.
+  ctx.fillStyle = `rgba(170,190,235,${0.18 + dark * 0.25})`;
+  ctx.beginPath();
+  ctx.moveTo(-15 + sway, -58);
+  ctx.lineTo(15 + sway, -58);
+  ctx.lineTo(11 + sway, -130);
+  ctx.lineTo(-11 + sway, -130);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(sway, -140, 14, 17, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.strokeStyle = body;
   ctx.lineCap = 'round';
   ctx.lineWidth = 6;
@@ -462,11 +473,12 @@ export function drawStalker(ctx, c, dark, t) {
     ctx.lineTo(sway + k * 7, -176 - Math.abs(k) * -2);
     ctx.stroke();
   }
-  const eye = ctx.createRadialGradient(sway + 5, -142, 0, sway + 5, -142, 12);
+  const eye = ctx.createRadialGradient(sway + 5, -142, 0, sway + 5, -142, 22);
   eye.addColorStop(0, 'rgba(255,90,60,1)');
+  eye.addColorStop(0.4, 'rgba(255,70,40,0.45)');
   eye.addColorStop(1, 'rgba(255,90,60,0)');
   ctx.fillStyle = eye;
-  ctx.fillRect(sway - 8, -156, 26, 28);
+  ctx.fillRect(sway - 18, -166, 46, 48);
   ctx.fillStyle = '#ffb090';
   ctx.fillRect(sway + 1, -143, 9, 2.5);
 }

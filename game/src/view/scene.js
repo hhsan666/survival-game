@@ -23,7 +23,7 @@ export function updateCamera(cam, run, dt, force) {
   }
   if (nearest) lead = Math.max(-170, Math.min(170, (nearest.x - p.x) * 0.45));
   const close = nearest && Math.abs(nearest.x - p.x) < 260;
-  const zoom = force?.zoom ?? (close ? 2.05 : p.resting ? 1.4 : 1.65);
+  const zoom = force?.zoom ?? (close ? 2.2 : p.resting ? 1.4 : 1.65);
   const k = force ? 1 : Math.min(1, dt * 2.6);
   cam.lead += (lead - cam.lead) * k;
   cam.x += (p.x + cam.lead - cam.x) * (force ? 1 : Math.min(1, dt * 4));
@@ -236,6 +236,19 @@ export function drawGround(ctx, run, cam, t) {
       ctx.moveTo(rx, WORLD.waterLevel + 3 + k * 4);
       ctx.lineTo(rx + 18, WORLD.waterLevel + 3 + k * 4);
       ctx.stroke();
+    }
+    // Moonlight glints on the water after dark.
+    if (dark > 0.5) {
+      const mid = (pool.x0 + pool.x1) / 2;
+      for (let k = 0; k < 9; k += 1) {
+        const w = 26 - k * 2.4;
+        ctx.strokeStyle = alpha('#dfe9ff', (dark - 0.5) * (0.9 - k * 0.08) * (0.7 + 0.3 * Math.sin(t * 3 + k)));
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(mid - w + Math.sin(t * 1.7 + k) * 4, WORLD.waterLevel + 2 + k * 3);
+        ctx.lineTo(mid + w + Math.sin(t * 1.7 + k) * 4, WORLD.waterLevel + 2 + k * 3);
+        ctx.stroke();
+      }
     }
   }
   const g = ctx.createLinearGradient(0, -20, 0, bottom);
@@ -789,9 +802,22 @@ export function drawWeather(ctx, run, t) {
   }
 }
 
-/** Foreground reeds in front of everything, the nearest layer of the parallax. */
+/** Foreground reeds in front of everything, the nearest layer of the parallax, and fireflies after dusk. */
 export function drawForeground(ctx, run, cam, t) {
   const dark = 1 - run.clock.sun;
+  if (dark > 0.4 && run.weatherNow !== 'drizzle') {
+    for (let i = 0; i < 22; i += 1) {
+      const fx = ((hash(i + 900) * VIEW.width * 1.6 - cam.x * 0.9 + Math.sin(t * 0.4 + i) * 40) % (VIEW.width + 40) + VIEW.width + 40) % (VIEW.width + 40) - 20;
+      const fy = GROUND_SY - 20 - hash(i + 950) * 150 + Math.sin(t * 0.9 + i * 2) * 12;
+      const glow = (dark - 0.4) * (0.5 + 0.5 * Math.sin(t * 4 + i * 1.7));
+      ctx.fillStyle = `rgba(220,255,140,${glow * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(240,255,190,${glow})`;
+      ctx.fillRect(fx - 1, fy - 1, 2.4, 2.4);
+    }
+  }
   ctx.strokeStyle = mix('#2a2a14', '#020306', dark * 0.8);
   ctx.lineWidth = 4;
   const off = cam.x * 1.3;
