@@ -426,7 +426,7 @@ function tickChatter(run, dt, pack) {
   const charging = run.creatures.some((x) => x.kind === 'hound' && (x.state === 'CHARGE' || x.state === 'LUNGE'));
   if (pack >= 3 && charging && run.packBannerNight !== c.day) {
     run.packBannerNight = c.day;
-    run.banner = { text: `PACK CHARGE ×${pack}`, sub: 'Three or more hounds run straight through the firelight', t: 3 };
+    run.banner = { text: `PACK CHARGE ×${pack}`, sub: 'Three or more hounds run straight through the firelight', t: 5 };
     run.events.push({ t: run.time, kind: 'pack', text: `Pack of ${pack} charged the camp` });
   }
   want('hungry', run.vitals.hunger < 25);

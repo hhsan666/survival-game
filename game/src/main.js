@@ -1,31 +1,61 @@
-// Gloamfen: boot, the screen flow (title, play, journal, results) and the fixed-step loop.
+// Gloamfen: boot, the screen flow (title → play → results → journal) and the fixed-step loop.
 import { createRun, stepRun, craft, selectedItem, contextHint } from './sim/game.js';
 import { CAMPS, ENDLESS, KEEPSAKES, campById, freshRecords, recordRun } from './sim/campaign.js';
 import { STEP, VIEW, DAY } from './sim/config.js';
 import { RECIPES, BUILDS } from './sim/items.js';
 import { fireLightAt } from './sim/structures.js';
-import { createCamera, updateCamera, drawSky, drawBackdrop, drawGround, drawNodes, drawStructures, drawLighting, drawWeather, drawForeground } from './view/scene.js';
-import { drawTamsin, drawPip, drawCreatures, spawnFx, drawParticles, emitEmbers } from './view/actors.js';
-import { drawTopBand, drawBottomBand, drawEdgeWarnings, drawBanner, drawFloaters, drawBuildBar, drawCraftPanel, drawHint, drawBuildGhost } from './view/hud.js';
-import { drawTitle, drawJournal, drawDusk, drawResults, drawPause } from './view/screens.js';
-import { attachInput, isHeld, took, takeClicks, takeWheel, digitPressed, clearPresses } from './input.js';
+import { clockOf } from './sim/daynight.js';
 import { unlockAudio, play, ambience, setMuted } from './audio/sound.js';
+import { attachInput, isHeld, took, takeClicks, takeWheel, digitPressed, clearPresses } from './input.js';
+import { createCamera, updateCamera, drawSky, drawBackdrop, drawGround, drawNodes, drawStructures, drawLighting, drawWeather, drawForeground, GROUND_SY } from './view/scene.js';
+import { drawTamsin, drawPip, drawCreatures, spawnFx, drawParticles, emitEmbers } from './view/actors.js';
+import { drawTitle, drawJournal, drawDusk, drawResults, drawPause } from './view/screens.js';
+import { drawTopBand, drawBottomBand, drawEdgeWarnings, drawBanner, drawFloaters, drawBuildBar, drawCraftPanel, drawHint, drawBuildGhost, drawBuiltLabels } from './view/hud.js';
 
-const params = new URLSearchParams(location.search);
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const darkCanvas = document.createElement('canvas');
-darkCanvas.width = VIEW.width;
-darkCanvas.height = VIEW.height;
-const statusLine = document.getElementById('status');
+// ---------------------------------------------------------------- runs and records
 
-const RECORDS_KEY = 'gloamfen.records.v1';
-const records = loadRecords();
-const app = {
-  mode: 'title', run: null, cam: createCamera(), particles: [], hits: [], t: 0, acc: 0,
-  menu: { index: 0, items: [] }, journalCamp: Math.max(0, records.unlocked - 1), craftOpen: false, paused: false,
-  offer: [], chosen: null, eventsSeen: 0, creaturesSeen: 0, demo: null, recorded: false,
-};
+function startRun(camp) {
+  app.run = createRun({ camp, seed: runSeed(camp), keepsakes: records.keepsakes });
+  app.cam = createCamera();
+  updateCamera(app.cam, app.run, 0, { zoom: 1.65 });
+  Object.assign(app, { mode: 'play', particles: [], craftOpen: false, paused: false, eventsSeen: 0, recorded: false, chosen: null });
+  clearPresses();
+}
+
+/** The run is over: fold it into the records, offer three keepsakes, and ignore keys held from the last moments. */
+function finishRun() {
+  const run = app.run;
+  app.recorded = true;
+  recordRun(records, run);
+  const pool = KEEPSAKES.map((k) => k.id).filter((id) => !records.keepsakes.includes(id));
+  app.offer = [];
+  let i = Math.floor(run.time * 13) % Math.max(1, pool.length);
+  while (app.offer.length < 3 && pool.length) {
+    app.offer.push(pool.splice(i % pool.length, 1)[0]);
+    i += 5;
+  }
+  saveRecords();
+  app.resultsAt = app.t;
+  clearPresses();
+  play(run.won ? 'win' : 'fall');
+}
+
+function keepChosenKeepsake() {
+  if (app.chosen && !records.keepsakes.includes(app.chosen)) {
+    records.keepsakes.push(app.chosen);
+    if (records.keepsakes.length > 3) records.keepsakes.shift();
+    saveRecords();
+  }
+}
+
+function nextCamp() {
+  return CAMPS[Math.min(records.unlocked - 1, CAMPS.length - 1)];
+}
+
+function runSeed(camp) {
+  const s = Number(params.get('seed'));
+  return params.has('seed') && Number.isFinite(s) ? s : (records.runs * 7919 + camp.id.length * 104729 + 17) >>> 0;
+}
 
 function loadRecords() {
   if (params.has('fresh')) return freshRecords();
@@ -45,30 +75,6 @@ function saveRecords() {
   }
 }
 
-function runSeed(camp) {
-  const s = Number(params.get('seed'));
-  return Number.isFinite(s) && params.has('seed') ? s : (records.runs * 7919 + camp.id.length * 104729 + 17) >>> 0;
-}
-
-function startRun(camp) {
-  app.run = createRun({ camp, seed: runSeed(camp), keepsakes: records.keepsakes });
-  app.cam = createCamera();
-  updateCamera(app.cam, app.run, 0, { zoom: 1.65 });
-  app.mode = 'play';
-  app.particles = [];
-  app.craftOpen = false;
-  app.paused = false;
-  app.eventsSeen = 0;
-  app.recorded = false;
-  app.chosen = null;
-  clearPresses();
-}
-
-function nextCamp() {
-  const idx = Math.min(records.unlocked - 1, CAMPS.length - 1);
-  return CAMPS[idx];
-}
-
 function buildMenu() {
   const next = nextCamp();
   app.menu.items = [
@@ -78,46 +84,7 @@ function buildMenu() {
   ];
 }
 
-function demoRun() {
-  if (!app.demo) {
-    app.demo = createRun({ camp: CAMPS[0], seed: 3 });
-    app.demo.time = DAY.seconds * 0.6;
-    app.demo.banner = null;
-    app.demo.say = null;
-    app.demo.sayQueue = [];
-    app.demo.structures.push({ id: 'campfire', x: app.demo.player.x + 60, hp: 40, maxHp: 40, fuel: 200, flare: 0, hitFlash: 0, age: 0 });
-  }
-  return app.demo;
-}
-
-// ---------------------------------------------------------------- update
-
-function handleClicks() {
-  const clicks = takeClicks();
-  let sceneClick = false;
-  for (const c of clicks) {
-    const hit = [...app.hits].reverse().find((h) => c.x >= h.x && c.x <= h.x + h.w && c.y >= h.y && c.y <= h.y + h.h);
-    if (hit) doAction(hit.action);
-    else if (app.mode === 'play') sceneClick = true;
-  }
-  return sceneClick;
-}
-
-function doAction(a) {
-  const run = app.run;
-  if (a.type === 'menu') app.menu.items[a.index]?.act();
-  else if (a.type === 'slot' && run) run.player.selected = a.index;
-  else if (a.type === 'buildPick' && run) run.buildIndex = a.index;
-  else if (a.type === 'craft' && run) play(craft(run, a.id).ok ? 'craft' : 'error');
-  else if (a.type === 'dusk' && run) app.pendingChoice = a.index;
-  else if (a.type === 'keepsake') app.chosen = a.id;
-  else if (a.type === 'camp') {
-    if (a.index < records.unlocked) {
-      if (app.journalCamp === a.index) startRun(CAMPS[a.index]);
-      app.journalCamp = a.index;
-    }
-  } else if (a.type === 'resume') app.paused = false;
-}
+// ---------------------------------------------------------------- update, one screen at a time
 
 function updatePlay(dt) {
   const run = app.run;
@@ -128,15 +95,22 @@ function updatePlay(dt) {
     else app.paused = !app.paused;
   }
   if (app.paused) {
-    if (took('KeyJ')) { app.mode = 'journal'; app.paused = false; }
-    if (took('KeyT')) { app.mode = 'title'; app.paused = false; buildMenu(); }
+    if (took('KeyJ')) Object.assign(app, { mode: 'journal', paused: false });
+    if (took('KeyT')) {
+      Object.assign(app, { mode: 'title', paused: false });
+      buildMenu();
+    }
     return;
   }
   if (took('KeyC')) {
     app.craftOpen = !app.craftOpen;
     run.buildMode = false;
   }
-  if (took('KeyJ')) { app.mode = 'journal'; return; }
+  if (took('KeyJ')) {
+    app.mode = 'journal';
+    return;
+  }
+  took('KeyR'); // R is held to rest; a press must not linger into the results card
   let digit = digitPressed();
   const wheel = takeWheel();
   if (wheel && !app.craftOpen) run.player.selected = (run.player.selected + wheel + run.satchel.length) % run.satchel.length;
@@ -180,37 +154,28 @@ function updatePlay(dt) {
   if (run.over && !app.recorded) finishRun();
 }
 
-function finishRun() {
-  const run = app.run;
-  app.recorded = true;
-  recordRun(records, run);
-  const pool = KEEPSAKES.map((k) => k.id).filter((id) => !records.keepsakes.includes(id));
-  app.offer = [];
-  let i = Math.floor(run.time * 13) % Math.max(1, pool.length);
-  while (app.offer.length < 3 && pool.length) {
-    app.offer.push(pool.splice(i % pool.length, 1)[0]);
-    i += 5;
-  }
-  saveRecords();
-  app.resultsAt = app.t;
-  play(run.won ? 'win' : 'fall');
-}
-
 function updateResults() {
   handleClicks();
+  if (app.t - app.resultsAt < 1.2) {
+    clearPresses();
+    return;
+  }
   const d = digitPressed();
   if (d !== null && app.offer[d]) app.chosen = app.offer[d];
-  const keep = () => {
-    if (app.chosen && !records.keepsakes.includes(app.chosen)) {
-      records.keepsakes.push(app.chosen);
-      if (records.keepsakes.length > 3) records.keepsakes.shift();
-      saveRecords();
-    }
-  };
-  if (took('KeyR')) { keep(); startRun(app.run.camp); }
-  else if (took('KeyN', 'Enter')) { keep(); startRun(app.run.camp.id === 'endless' ? ENDLESS : nextCamp()); }
-  else if (took('KeyJ')) { keep(); app.mode = 'journal'; }
-  else if (took('Escape')) { keep(); app.mode = 'title'; buildMenu(); }
+  if (took('KeyR')) {
+    keepChosenKeepsake();
+    startRun(app.run.camp);
+  } else if (took('KeyN', 'Enter')) {
+    keepChosenKeepsake();
+    startRun(app.run.camp.id === 'endless' ? ENDLESS : nextCamp());
+  } else if (took('KeyJ')) {
+    keepChosenKeepsake();
+    app.mode = 'journal';
+  } else if (took('Escape')) {
+    keepChosenKeepsake();
+    app.mode = 'title';
+    buildMenu();
+  }
 }
 
 function updateTitle() {
@@ -228,11 +193,38 @@ function updateJournal() {
   if (took('Enter')) startRun(CAMPS[app.journalCamp]);
   if (took('Escape', 'KeyJ')) {
     if (app.run && !app.run.over) app.mode = 'play';
-    else { app.mode = 'title'; buildMenu(); }
+    else {
+      app.mode = 'title';
+      buildMenu();
+    }
   }
 }
 
-const SOUND_FOR = { build: 'build', hurt: 'hurt', eat: 'eat', stoke: 'stoke', dusk: 'dusk', night: 'night', dawn: 'dawn', snare: 'snare', craft: 'craft', kill: 'hit', breach: 'breach' };
+function handleClicks() {
+  let sceneClick = false;
+  for (const c of takeClicks()) {
+    const hit = [...app.hits].reverse().find((h) => c.x >= h.x && c.x <= h.x + h.w && c.y >= h.y && c.y <= h.y + h.h);
+    if (hit) doAction(hit.action);
+    else if (app.mode === 'play') sceneClick = true;
+  }
+  return sceneClick;
+}
+
+function doAction(a) {
+  const run = app.run;
+  if (a.type === 'menu') app.menu.items[a.index]?.act();
+  else if (a.type === 'slot' && run) run.player.selected = a.index;
+  else if (a.type === 'buildPick' && run) run.buildIndex = a.index;
+  else if (a.type === 'craft' && run) play(craft(run, a.id).ok ? 'craft' : 'error');
+  else if (a.type === 'dusk' && run) app.pendingChoice = a.index;
+  else if (a.type === 'keepsake') app.chosen = a.id;
+  else if (a.type === 'camp' && a.index < records.unlocked) {
+    if (app.journalCamp === a.index) startRun(CAMPS[a.index]);
+    app.journalCamp = a.index;
+  } else if (a.type === 'resume') app.paused = false;
+}
+
+const SOUND_FOR = { build: 'build', hurt: 'hurt', eat: 'eat', stoke: 'stoke', dusk: 'dusk', night: 'night', dawn: 'dawn', snare: 'snare', craft: 'craft', kill: 'hit', breach: 'breach', pack: 'howl' };
 
 function soundsFor(run) {
   for (; app.eventsSeen < run.events.length; app.eventsSeen += 1) {
@@ -259,7 +251,7 @@ function drawWorld(run, opts = {}) {
   drawBackdrop(ctx, run, cam);
   ctx.save();
   const shake = run.shake * 6;
-  ctx.translate(VIEW.width / 2 - cam.x * cam.zoom + (Math.random() - 0.5) * shake, groundScreenY() - cam.y * cam.zoom + (Math.random() - 0.5) * shake);
+  ctx.translate(VIEW.width / 2 - cam.x * cam.zoom + (Math.random() - 0.5) * shake, GROUND_SY - cam.y * cam.zoom + (Math.random() - 0.5) * shake);
   ctx.scale(cam.zoom, cam.zoom);
   drawGround(ctx, run, cam, t);
   drawNodes(ctx, run, cam, t);
@@ -271,7 +263,8 @@ function drawWorld(run, opts = {}) {
     ctx.save();
     ctx.translate(p.x, p.y);
     const held = selectedItem(run);
-    drawTamsin(ctx, { facing: p.facing, step: p.step, swing: p.swing, hurt: p.hurtFlash, torch: p.torchLit, tool: ['axe', 'spear', 'torch'].includes(held) ? held : null, resting: p.resting, cloak: p.cloak, alive: p.alive, gather: p.action?.kind === 'gather' }, (1 - run.clock.sun) * (1 - fireLightAt(run, p.x)), t);
+    const lit = fireLightAt(run, p.x);
+    drawTamsin(ctx, { facing: p.facing, step: p.step, swing: p.swing, hurt: p.hurtFlash, torch: p.torchLit, tool: ['axe', 'spear', 'torch'].includes(held) ? held : null, resting: p.resting, cloak: p.cloak, alive: p.alive, gather: p.action?.kind === 'gather' }, (1 - run.clock.sun) * (1 - lit) * 0.8, t);
     ctx.restore();
     const alarmed = run.creatures.some((c) => c.kind !== 'hog' && Math.abs(c.x - p.x) < 300);
     if (p.alive) drawPip(ctx, p.x, p.y, p.facing, alarmed, 1 - run.clock.sun, t);
@@ -284,14 +277,11 @@ function drawWorld(run, opts = {}) {
   drawWeather(ctx, run, t);
   drawForeground(ctx, run, cam, t);
   if (!opts.demo) {
-    drawCreatures(ctx, run, cam, t, { bodies: false });
+    drawBuiltLabels(ctx, run, cam);
+    drawCreatures(ctx, run, cam, t, { bodies: false, avoid: p });
     drawFloaters(ctx, run, cam);
     drawEdgeWarnings(ctx, run, cam, t);
   }
-}
-
-function groundScreenY() {
-  return Math.round(VIEW.topBand + (VIEW.height - VIEW.topBand - VIEW.bottomBand) * 0.8);
 }
 
 function render() {
@@ -300,7 +290,7 @@ function render() {
   if (app.mode === 'title') {
     const demo = demoRun();
     demo.time += 1 / 60;
-    demo.clock = { ...demo.clock, ...clockAt(demo.time) };
+    demo.clock = clockOf(demo.time);
     updateCamera(app.cam, demo, 1 / 60, { zoom: 1.2 });
     drawWorld(demo, { demo: true });
     drawTitle(ctx, app.menu, records, app.t, app.hits);
@@ -326,9 +316,14 @@ function render() {
   }
 }
 
-import { clockOf } from './sim/daynight.js';
-function clockAt(time) {
-  return clockOf(time);
+/** The title screen's backdrop: the first camp at dusk with a fire lit, no one in it. */
+function demoRun() {
+  if (!app.demo) {
+    app.demo = createRun({ camp: CAMPS[0], seed: 3 });
+    Object.assign(app.demo, { time: DAY.seconds * 0.6, banner: null, say: null, sayQueue: [] });
+    app.demo.structures.push({ id: 'campfire', x: app.demo.player.x + 60, hp: 40, maxHp: 40, fuel: 200, flare: 0, hitFlash: 0, age: 0 });
+  }
+  return app.demo;
 }
 
 // ---------------------------------------------------------------- loop
@@ -342,10 +337,9 @@ function fitCanvas() {
   canvas.height = Math.round(VIEW.height * backing);
 }
 
-let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
-  last = now;
+  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
   app.t += dt;
   if (app.mode === 'play') {
     if (app.run.over) updateResults();
@@ -361,29 +355,46 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+/** A read-only view of the game for the repository's play-test scripts (tools/): what is on screen, never a control. */
+function snapshot() {
+  const run = app.run;
+  return {
+    mode: app.mode, paused: app.paused, craftOpen: app.craftOpen, records: JSON.parse(JSON.stringify(records)),
+    run: run && {
+      time: run.time, clock: run.clock, over: run.over, won: run.won, fall: run.fall, dusk: Boolean(run.dusk), weather: run.weatherNow,
+      player: { x: run.player.x, facing: run.player.facing, alive: run.player.alive, selected: run.player.selected, wading: run.player.wading, action: run.player.action?.kind ?? null, swing: run.player.swing, torchLit: run.player.torchLit },
+      vitals: { ...run.vitals }, satchel: run.satchel.map((s) => s && { ...s }), buildMode: run.buildMode, buildIndex: run.buildIndex, banner: run.banner?.text ?? null,
+      structures: run.structures.map((s) => ({ id: s.id, x: s.x, hp: s.hp, fuel: s.fuel ?? null })),
+      creatures: run.creatures.map((c) => ({ kind: c.kind, x: c.x, state: c.state, hp: c.hp })),
+      nodes: run.fen.nodes.map((n) => ({ kind: n.kind, x: n.x, amount: n.amount })), pools: run.fen.pools,
+      stats: run.stats, events: run.events.length, timeScale: run.timeScale,
+    },
+  };
+}
+
+// ---------------------------------------------------------------- boot
+
+const params = new URLSearchParams(location.search);
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const darkCanvas = document.createElement('canvas');
+darkCanvas.width = VIEW.width;
+darkCanvas.height = VIEW.height;
+const statusLine = document.getElementById('status');
+const RECORDS_KEY = 'gloamfen.records.v1';
+const records = loadRecords();
+const app = {
+  mode: 'title', run: null, cam: createCamera(), particles: [], hits: [], t: 0, acc: 0,
+  menu: { index: 0, items: [] }, journalCamp: Math.max(0, records.unlocked - 1), craftOpen: false, paused: false,
+  offer: [], chosen: null, eventsSeen: 0, creaturesSeen: 0, demo: null, recorded: false, resultsAt: 0, pendingChoice: null,
+};
+let lastFrame = performance.now();
+
 attachInput(canvas, unlockAudio);
 setMuted(params.has('mute'));
 window.addEventListener('resize', fitCanvas);
 fitCanvas();
 buildMenu();
 if (params.get('camp')) startRun(campById(params.get('camp')));
+window.__gloamfen = { snapshot };
 requestAnimationFrame(frame);
-
-// A read-only view of the game for the repository's play-test scripts (tools/): what is on screen, never a control.
-window.__gloamfen = {
-  snapshot() {
-    const run = app.run;
-    return {
-      mode: app.mode, paused: app.paused, craftOpen: app.craftOpen, records: JSON.parse(JSON.stringify(records)),
-      run: run && {
-        time: run.time, clock: run.clock, over: run.over, won: run.won, fall: run.fall, dusk: Boolean(run.dusk), weather: run.weatherNow,
-        player: { x: run.player.x, facing: run.player.facing, alive: run.player.alive, selected: run.player.selected, wading: run.player.wading, action: run.player.action?.kind ?? null },
-        vitals: { ...run.vitals }, satchel: run.satchel.map((s) => s && { ...s }), buildMode: run.buildMode, buildIndex: run.buildIndex,
-        structures: run.structures.map((s) => ({ id: s.id, x: s.x, hp: s.hp, fuel: s.fuel ?? null })),
-        creatures: run.creatures.map((c) => ({ kind: c.kind, x: c.x, state: c.state, hp: c.hp })),
-        nodes: run.fen.nodes.map((n) => ({ kind: n.kind, x: n.x, amount: n.amount })), pools: run.fen.pools,
-        stats: run.stats, events: run.events.length, timeScale: run.timeScale,
-      },
-    };
-  },
-};

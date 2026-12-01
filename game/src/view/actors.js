@@ -217,11 +217,20 @@ export function drawCreatures(ctx, run, cam, t, opts = {}) {
     ctx.restore();
   }
   if (opts.tags === false) return;
+  // Tags never sit on Tamsin: one that would is lifted above her head, toward its creature's side.
+  const p = opts.avoid;
+  const [px, pHead] = p ? worldToScreen(cam, p.x, p.y - 96) : [0, 0];
+  const [, pFeet] = p ? worldToScreen(cam, p.x, p.y) : [0, 0];
+  const halfW = 34 * cam.zoom;
   for (const c of run.creatures) {
     if (c.kind === 'hog' && c.state === 'GRAZE' && !opts.allTags) continue;
     const top = c.kind === 'stalker' ? 160 : c.kind === 'wisp' ? 30 : c.kind === 'hog' ? 58 : 52;
-    const [sx, sy] = worldToScreen(cam, c.x, c.y - top);
+    let [sx, sy] = worldToScreen(cam, c.x, c.y - top);
     if (sx < -40 || sx > 1064) continue;
+    if (p && Math.abs(sx - px) < halfW + 34 && sy > pHead - 24 && sy < pFeet) {
+      sx = px + (c.x >= p.x ? 1 : -1) * (halfW + 46);
+      sy = Math.min(sy, pHead - 8);
+    }
     stateTag(ctx, sx, sy, c.state, DANGER[c.state] ?? '#d8d0c0');
   }
 }

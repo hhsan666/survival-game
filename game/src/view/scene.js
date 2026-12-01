@@ -702,8 +702,8 @@ export function drawStructure(ctx, s, dark, t) {
 /** Night: darkness over the scene with every light cut out of it, then the warm glow added back. */
 export function drawLighting(ctx, darkCanvas, run, cam, t) {
   const night = Math.max(0, 1 - run.clock.sun);
-  let strength = Math.min(0.86, night * 0.95);
-  if (run.weatherNow === 'fog') strength = Math.min(0.9, strength + 0.06);
+  let strength = Math.min(0.74, night * 0.85);
+  if (run.weatherNow === 'fog') strength = Math.min(0.8, strength + 0.05);
   if (strength < 0.04) return;
   const d = darkCanvas.getContext('2d');
   d.globalCompositeOperation = 'source-over';

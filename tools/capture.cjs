@@ -32,12 +32,13 @@ async function main() {
     console.log('camp at', Math.round(campX), 'willow at', Math.round(willow.x));
 
     // Day 1: wood and resin from the willow carr, stone and flint from the hummock, reeds near camp.
-    await bot.gather('willow', 'wood', 7, { near: campX - 300 });
+    await bot.gather('willow', 'wood', 12, { near: campX - 300, maxNodes: 5 });
     await bot.gather('deadfall', 'wood', 3);
     await bot.gather('rock', 'stone', 4, { near: 500 });
     s = await bot.snap();
     if (bot.count(s, 'flint') < 1) await bot.gather('rock', 'flint', 1, { maxNodes: 3 });
     await bot.gather('reeds', 'reed', 7, { near: campX });
+    await bot.gather('peat', 'peat', 5, { near: campX, maxNodes: 3 });
     s = await bot.snap();
     console.log('satchel', JSON.stringify(s.run.satchel.filter(Boolean)));
 
@@ -68,6 +69,12 @@ async function main() {
       await shot('day-a');
       await bot.wait(500);
       await shot('day-b');
+      // The same moment with the build bar open: what each build costs, and the ghost of where it would stand.
+      await bot.press('KeyB');
+      await bot.press('Digit3');
+      await bot.wait(400);
+      await shot('day-c');
+      await bot.press('KeyB');
     }
 
     // Eels: spear them at the nearest pool, hang them on the rack.
@@ -89,15 +96,17 @@ async function main() {
     await bot.restUntil((q) => q.run.dusk || q.run.clock.isNight, 200000);
     await duskChoice(bot);
     let covers = 0;
+    let nightStart = null;
     await holdCamp(bot, campX, async (q) => {
       const p = q.run.player;
-      const close = q.run.creatures.filter((c) => c.kind === 'hound' && Math.abs(c.x - p.x) < 170);
+      if (q.run.clock.isNight && nightStart === null) nightStart = q.run.time;
+      const close = q.run.creatures.filter((c) => c.kind === 'hound' && Math.abs(c.x - p.x) < 190);
       const hot = close.some((c) => c.state === 'LUNGE' || c.state === 'CHARGE');
-      if (q.run.clock.isNight && close.length >= 2 && hot && covers < 6) {
+      if (q.run.clock.isNight && close.length >= 2 && hot && covers < 8) {
         await shot(`cover-${covers}`);
         covers += 1;
       }
-      return covers >= 6;
+      return covers >= 8 || (nightStart !== null && q.run.time - nightStart > 40);
     }, 2);
     // Let the night take her: step out of the light toward the pack.
     for (let i = 0; i < 160; i += 1) {
@@ -158,8 +167,9 @@ async function holdCamp(bot, campX, onTick, night) {
     if (await onTick(s)) return;
     if (!s.run.clock.isNight && s.run.stats.nightsSurvived >= night) return;
     const p = s.run.player;
+    if (s.run.vitals.hunger < 45) await bot.press('KeyQ');
     const fire = s.run.structures.find((x) => x.id === 'campfire');
-    if (fire && fire.fuel < 90 && (bot.count(s, 'peat') || bot.count(s, 'wood'))) {
+    if (fire && fire.fuel < 120 && (bot.count(s, 'peat') || bot.count(s, 'wood'))) {
       await bot.walkTo(fire.x - 30, { tolerance: 12 });
       await bot.press('KeyF');
     }

@@ -76,9 +76,9 @@ export function drawTopBand(ctx, run) {
   ];
   bars.forEach(([label, value, r, color], i) => {
     const x = 188 + i * 158;
-    text(ctx, label, x, 15, 11, '#d9c59b');
-    text(ctx, `${Math.round(value)}`, x + 112, 15, 13, '#fff4dc', 'right');
-    text(ctx, rate(r), x + 150, 15, 11, r < -0.05 ? '#ff9a80' : r > 0.05 ? '#b8f08a' : '#c9b89a', 'right', 'normal');
+    text(ctx, label, x, 16, 13, '#e9d5ab');
+    text(ctx, `${Math.round(value)}`, x + 104, 16, 15, '#fff4dc', 'right');
+    text(ctx, rate(r), x + 150, 16, 12, r < -0.05 ? '#ff9a80' : r > 0.05 ? '#b8f08a' : '#c9b89a', 'right', 'normal');
     roundRect(ctx, x, 21, 150, 12, 5);
     ctx.fillStyle = '#120a06';
     ctx.fill();
@@ -149,8 +149,8 @@ function drawCard(ctx, x, y, w, h, card, t) {
     drawPortrait(ctx, card.portrait, x + 38, y + h / 2 + 2, t);
     tx = x + 74;
   }
-  text(ctx, card.title, tx, y + 22, 14, card.titleColor ?? (card.dark ? '#ffd27a' : '#7a2e1a'));
-  let ly = y + 41;
+  text(ctx, fit(ctx, card.title, w - (tx - x) - 10, 16, 'bold'), tx, y + 23, 16, card.titleColor ?? (card.dark ? '#ffd27a' : '#7a2e1a'));
+  let ly = y + 43;
   for (const line of card.lines) {
     if (typeof line === 'object' && line.chain) {
       drawChain(ctx, tx, ly - 11, w - (tx - x) - 10, line);
@@ -159,13 +159,13 @@ function drawCard(ctx, x, y, w, h, card, t) {
     }
     const str = typeof line === 'string' ? line : line.text;
     const color = typeof line === 'string' ? ink : line.color;
-    text(ctx, fit(ctx, str, w - (tx - x) - 10, 12), tx, ly, 12, color ?? ink, 'left', 'normal');
-    ly += 16;
+    text(ctx, fit(ctx, str, w - (tx - x) - 10, 13), tx, ly, 13, color ?? ink, 'left', 'normal');
+    ly += 18;
   }
 }
 
-function fit(ctx, str, width, size) {
-  ctx.font = font(size, 'normal');
+function fit(ctx, str, width, size, weight = 'normal') {
+  ctx.font = font(size, weight);
   if (ctx.measureText(str).width <= width) return str;
   let s = str;
   while (s.length > 4 && ctx.measureText(`${s}…`).width > width) s = s.slice(0, -1);
@@ -272,9 +272,9 @@ function nowCard(run) {
     return {
       title: pack >= 3 ? `PACK CHARGE ×${pack}` : 'HOUND CHARGE', titleColor: '#b02a1a',
       lines: [
-        pack >= 3 ? `${pack} hounds: a pack of 3+ runs through firelight` : 'A lone hound only charges outside the light',
-        `Lunge 12 dmg · torch swing = FLEE 3 s · spear 18`,
-        fire ? `Fire ${Math.round(fire.fuel)} s of fuel · F to stoke (flare scares)` : 'No fire! Build one: Wood 3, Stone 2',
+        pack >= 3 ? `Pack of ${pack}: charges through firelight` : 'Lone hound: charges only in the dark',
+        'Lunge 12 dmg · torch swing → FLEE 3 s',
+        fire ? `Fire ${Math.round(fire.fuel)} s · F stoke = flare, scares` : 'No fire! Campfire: Wood 3, Stone 2',
       ],
     };
   }
@@ -290,7 +290,14 @@ function nowCard(run) {
     const node = p.action.node;
     const def = NODE_KINDS[node.kind];
     const tool = selectedItem(run);
-    return { title: `GATHERING · ${def.name.toUpperCase()}`, lines: [`${gatherTime(node.kind, tool).toFixed(1)} s a pull${def.tool ? ` (${def.time} s by hand, ${def.toolTime} s with ${ITEMS[def.tool].name})` : ''}`, `${node.amount} left · gives ${ITEMS[def.gives].name}${def.extra ? ` · ${Math.round(def.extra[1] * 100)}% ${ITEMS[def.extra[0]].name}` : ''}${def.odds ? ` · ${Math.round((def.tool === tool ? def.toolOdds : def.odds) * 100)}% catch` : ''}`, `Regrows ${def.regrow} at dawn`] };
+    return {
+      title: `GATHERING · ${def.name.toUpperCase()}`,
+      lines: [
+        `${gatherTime(node.kind, tool).toFixed(1)} s per pull${def.tool ? ` · ${ITEMS[def.tool].name.replace('Stone ', '')} ${def.toolTime} s` : ''}`,
+        `+1 ${ITEMS[def.gives].name}${def.extra ? ` · ${Math.round(def.extra[1] * 100)}% ${ITEMS[def.extra[0]].name.replace('Willow ', '')}` : ''}${def.odds ? ` · ${Math.round((def.tool === tool ? def.toolOdds : def.odds) * 100)}% catch` : ''}`,
+        `${node.amount} left · regrows ${def.regrow} at dawn`,
+      ],
+    };
   }
   if (c.phase === 'dusk' || (!c.isNight && c.toDusk < 40)) {
     return { title: `NIGHT ${c.day} IN ${fmtTime(c.isNight ? 0 : c.toNight)}`, titleColor: '#7a2e1a', lines: [run.dusk?.forecast ?? 'Hounds come with the dark', fire ? `Fire ${Math.round(fire.fuel)} s of fuel (peat +150 s)` : 'No fire built — Wood 3, Stone 2', `Warmth ${Math.round(run.vitals.warmth)} · Hunger ${Math.round(run.vitals.hunger)}`] };
@@ -326,7 +333,8 @@ function threatCard(run) {
   const lines = entries.slice(0, 3).map(([kind, g]) => {
     const def = BESTIARY[kind];
     const d = Math.round(Math.abs(g.nearest.x - p.x) / 10);
-    return { chain: def.states, state: g.nearest.state, label: `${def.name.replace('Gloam', 'Gl.').toUpperCase()} ×${g.n} ${d}m`, hot: ['CHARGE', 'LUNGE', 'STRIKE', 'GNAW', 'RAKE', 'DRAIN'].includes(g.nearest.state) };
+    const short = { hound: 'HOUND', hog: 'HOG', wisp: 'WISP', stalker: 'STALKER', leech: 'LEECH' }[kind];
+    return { chain: def.states, state: g.nearest.state, label: `${short} ×${g.n} ${d}m`, hot: ['CHARGE', 'LUNGE', 'STRIKE', 'GNAW', 'RAKE', 'DRAIN'].includes(g.nearest.state) };
   });
   return { title: `HUNTERS · ${run.creatures.length} ABROAD`, dark: true, lines };
 }
@@ -371,6 +379,39 @@ export function drawEdgeWarnings(ctx, run, cam, t) {
     ctx.lineTo(left ? x + 6 : x - 6, y + 11);
     ctx.fill();
     outlinedText(ctx, `${BESTIARY[c.kind].name.toUpperCase()} ${Math.round(d / 10)}m`, left ? x + 12 : x - 12, y + 5, 13, '#ffd2c0', '#140c08', left ? 'left' : 'right', 3);
+  }
+}
+
+const BUILT_HEIGHT = { campfire: 58, brazier: 62, palisade: 96, stakes: 82, snare: 34, rack: 66, lantern: 92, hut: 100 };
+
+/** Labels over what Tamsin built ("YOUR PALISADE 62/80"), kept off Tamsin herself and off each other. */
+export function drawBuiltLabels(ctx, run, cam) {
+  const p = run.player;
+  const [px, pHead] = worldToScreen(cam, p.x, p.y - 96);
+  const placed = [];
+  for (const s of run.structures) {
+    const [sx, sy0] = worldToScreen(cam, s.x, (run.fen.samples[Math.floor(s.x / run.fen.step)] ?? 0) - BUILT_HEIGHT[s.id] - 10);
+    if (sx < 30 || sx > W - 30) continue;
+    let label;
+    if (s.id === 'campfire' || s.id === 'brazier') label = `YOUR ${ITEMS[s.id].name.toUpperCase()} · ${s.fuel > 0 ? `${Math.round(s.fuel)}s` : 'OUT'}`;
+    else if (s.id === 'rack') label = `YOUR RACK · ${s.drying.length} eel${s.drying.length === 1 ? '' : 's'}`;
+    else if (s.id === 'snare') label = `SNARE · ${s.armed ? 'SET' : 'SPRUNG'}`;
+    else if (s.id === 'lantern') label = `LANTERN · ${Math.round(s.fuel)}s`;
+    else label = `YOUR ${ITEMS[s.id].name.replace('Reed ', '').toUpperCase()} ${Math.round(s.hp)}/${s.maxHp}`;
+    ctx.font = font(11);
+    const w = ctx.measureText(label).width + 12;
+    let sy = sy0;
+    if (Math.abs(sx - px) < w / 2 + 36 * cam.zoom && sy > pHead - 20) sy = pHead - 22;
+    for (const q of placed) if (Math.abs(q.x - sx) < (q.w + w) / 2 && Math.abs(q.y - sy) < 18) sy = q.y - 19;
+    placed.push({ x: sx, y: sy, w });
+    const hurt = s.maxHp > 1 && s.hp / s.maxHp < 0.4;
+    roundRect(ctx, sx - w / 2, sy - 13, w, 17, 5);
+    ctx.fillStyle = 'rgba(239,226,196,0.9)';
+    ctx.fill();
+    ctx.strokeStyle = hurt ? '#d8433a' : '#8a5b34';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    text(ctx, label, sx, sy, 11, hurt ? '#a8221a' : '#3a2412', 'center');
   }
 }
 
