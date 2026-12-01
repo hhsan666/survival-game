@@ -8,6 +8,7 @@ const { ROOT, startServer, openGame, makeBot } = require('./driver.cjs');
 const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, 'tools', 'out'));
 const PORT = 8200 + Math.floor(Math.random() * 500);
 const SEED = Number(process.env.SEED ?? 11);
+const COVER_NIGHT = Number(process.env.COVER_NIGHT ?? 2);
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
@@ -91,7 +92,15 @@ async function main() {
     s = await bot.restUntil((q) => q.run.dusk || q.run.clock.phase === 'dusk');
     await duskChoice(bot);
     await holdCamp(bot, campX, async () => false, 1);
-    // Day 2: feed the fire, rest through the day at it, then night 2: the pack.
+    // Later nights before the cover night: hold the camp through each, feed the fire, rest the day away.
+    for (let night = 2; night < COVER_NIGHT; night += 1) {
+      await feedFire(bot, 2);
+      await bot.restUntil((q) => q.run.dusk || q.run.clock.isNight, 200000);
+      await duskChoice(bot);
+      await holdCamp(bot, campX, async () => false, night);
+      console.log(`night ${night} held`, JSON.stringify((await bot.snap()).run.vitals));
+    }
+    // The cover night: feed the fire, rest to dusk, then the pack.
     await feedFire(bot, 2);
     await bot.restUntil((q) => q.run.dusk || q.run.clock.isNight, 200000);
     await duskChoice(bot);
@@ -107,7 +116,7 @@ async function main() {
         covers += 1;
       }
       return covers >= 8 || (nightStart !== null && q.run.time - nightStart > 40);
-    }, 2);
+    }, COVER_NIGHT);
     // Let the night take her: step out of the light toward the pack.
     for (let i = 0; i < 160; i += 1) {
       s = await bot.snap();
