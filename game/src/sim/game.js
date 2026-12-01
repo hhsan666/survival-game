@@ -454,11 +454,12 @@ function tickChatter(run, dt, pack) {
   want('wisp', run.creatures.some((x) => x.kind === 'wisp' && x.state === 'DRAIN'));
   want('stalker', run.creatures.some((x) => x.kind === 'stalker' && Math.abs(x.x - run.player.x) < 500));
   want('wade', run.player.wading && c.isNight);
-  if (run.say) {
+  // A line waits while a banner holds the screen, and picks up where it left off once the banner has gone.
+  if (run.say && !run.banner) {
     run.say.t += dt;
     if (run.say.t > 4) run.say = null;
   }
-  if (!run.say && run.sayQueue.length) run.say = { ...run.sayQueue.shift(), t: 0 };
+  if (!run.say && run.sayQueue.length && !run.banner) run.say = { ...run.sayQueue.shift(), t: 0 };
 }
 
 /** The last six seconds, kept at 15 frames a second for the replay window on the results card. */

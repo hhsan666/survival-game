@@ -5,8 +5,8 @@ import { ITEMS, BUILDS, RECIPES, countItem, hasAll } from '../sim/items.js';
 import { vitalRates } from '../sim/vitals.js';
 import { BESTIARY } from '../sim/creatures.js';
 import { goalProgress } from '../sim/campaign.js';
-import { nodeInReach, NODE_KINDS, gatherTime } from '../sim/world.js';
-import { nearestLitFire } from '../sim/structures.js';
+import { nodeInReach, NODE_KINDS, gatherTime, ZONES } from '../sim/world.js';
+import { nearestLitFire, isLit } from '../sim/structures.js';
 import { selectedItem, buildSpot } from '../sim/game.js';
 import { panel, text, outlinedText, drawIcon, INK, font, alpha, roundRect } from './painter.js';
 import { worldToScreen, GROUND_SY } from './scene.js';
@@ -99,6 +99,82 @@ export function drawTopBand(ctx, run) {
   drawWeatherIcon(ctx, run.weatherNow, W - 26 - ctx.measureText(run.weatherNow.toUpperCase()).width, 11, c.isNight);
   const goalText = run.camp.id === 'endless' ? `Endless Fen · nights survived ${run.stats.nightsSurvived}` : `${goal.done ? '★ ' : ''}${run.camp.goal.label} ${goal.have}/${goal.need}`;
   text(ctx, goalText, W - 12, 34, 12, goal.done ? '#ffd27a' : '#efe2c4', 'right', 'normal');
+}
+
+const ZONE_TINT = { hummock: '#77705e', carr: '#5f7a46', cut: '#6e5338', marsh: '#86823f', bank: '#77503d' };
+const HUNTER_DOT = { hound: '#e0483a', stalker: '#ff7a4a', wisp: '#9fefff', hog: '#c08a5a', leech: '#8a6a6a' };
+
+/** The whole fen as one strip under the top band: its zones and pools, what Tamsin built, every hunter abroad and
+ * the stretch the camera shows, so a pack on its way is seen long before it reaches the screen. */
+export function drawFenMap(ctx, run, cam, t) {
+  const fen = run.fen;
+  const w = 540, h = 16, x0 = (W - w) / 2, y0 = VIEW.topBand + 7;
+  const sx = (x) => x0 + (Math.max(0, Math.min(fen.width, x)) / fen.width) * w;
+  ctx.save();
+  roundRect(ctx, x0 - 8, y0 - 5, w + 16, h + 10, 6);
+  ctx.fillStyle = 'rgba(24,15,9,0.66)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(138,91,52,0.95)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // The ground: each zone in its own tint, the pools in water blue.
+  for (const z of ZONES) {
+    ctx.fillStyle = alpha(ZONE_TINT[z.id], 0.75);
+    ctx.fillRect(sx(z.from * fen.width), y0 + h - 4, (z.to - z.from) * w, 4);
+  }
+  ctx.fillStyle = '#5f9db0';
+  for (const p of fen.pools) ctx.fillRect(sx(p.x0), y0 + h - 4, Math.max(2, sx(p.x1) - sx(p.x0)), 4);
+  // What the camera shows now.
+  const half = VIEW.width / 2 / cam.zoom;
+  ctx.strokeStyle = 'rgba(239,226,196,0.6)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(sx(cam.x - half), y0 - 2, Math.max(4, sx(cam.x + half) - sx(cam.x - half)), h + 3);
+  // What Tamsin built: lit fires and lanterns glow, walls stand as posts.
+  for (const s of run.structures) {
+    const x = sx(s.x);
+    if ((s.id === 'campfire' || s.id === 'brazier' || s.id === 'lantern') && isLit(s)) {
+      const g = ctx.createRadialGradient(x, y0 + 7, 0, x, y0 + 7, s.id === 'lantern' ? 7 : 11);
+      g.addColorStop(0, s.id === 'lantern' ? 'rgba(255,226,140,0.95)' : 'rgba(255,170,80,0.95)');
+      g.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 10, y0 - 3, 20, 20);
+    } else if (s.id === 'palisade' || s.id === 'stakes' || s.id === 'hut') {
+      ctx.fillStyle = '#d9c59b';
+      ctx.fillRect(x - 1, y0 + 2, 2, h - 6);
+    }
+  }
+  // Every hunter abroad, the Reedstalker tallest.
+  for (const c of run.creatures) {
+    const color = HUNTER_DOT[c.kind];
+    if (!color) continue;
+    const x = sx(c.x);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = '#1a0e08';
+    ctx.lineWidth = 1;
+    if (c.kind === 'stalker') {
+      ctx.fillRect(x - 2, y0 - 2, 4, h);
+      ctx.strokeRect(x - 2, y0 - 2, 4, h);
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, c.kind === 'wisp' ? y0 + 4 : y0 + 8, c.kind === 'wisp' ? 2.8 : 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  // Tamsin: a pale marker with a dark rim.
+  const px = sx(run.player.x);
+  ctx.beginPath();
+  ctx.moveTo(px, y0);
+  ctx.lineTo(px + 5, y0 + 7);
+  ctx.lineTo(px, y0 + 14);
+  ctx.lineTo(px - 5, y0 + 7);
+  ctx.closePath();
+  ctx.fillStyle = '#fff1d0';
+  ctx.fill();
+  ctx.strokeStyle = '#2a1a10';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** A small picture of the weather beside its name: rain cloud, fog, frost, or sun and moon when clear. */
@@ -405,10 +481,12 @@ function threatCard(run) {
 }
 
 function voiceCard(run) {
-  if (run.say) return { title: run.say.who === 'pip' ? 'PIP THE CROW' : 'TAMSIN', portrait: run.say.who, lines: wrap(`“${run.say.text}”`, 24) };
   // At night the card recalls what the last light was spent on: the cost paid, what it bought, the risk taken.
+  // While a banner holds the screen it keeps to that; a voice waits for the banner to pass.
   const choice = run.lastChoice;
-  if (choice && run.clock.isNight && choice.night === run.clock.day) {
+  const tonight = choice && run.clock.isNight && choice.night === run.clock.day;
+  if (run.say && !(run.banner && tonight)) return { title: run.say.who === 'pip' ? 'PIP THE CROW' : 'TAMSIN', portrait: run.say.who, lines: wrap(`“${run.say.text}”`, 24) };
+  if (tonight) {
     const cost = Object.entries(choice.cost).map(([k, n]) => `${k[0].toUpperCase()}${k.slice(1)} −${n}`).join(', ');
     return { title: `DUSK CHOICE · ${choice.risk}`, titleColor: choice.risk === 'SAFE' ? '#2f6a2a' : choice.risk === 'RISKY' ? '#a8701a' : '#b02a1a', lines: [`${choice.title} (${cost})`, `→ ${choice.gain}`, `Risk: ${choice.odds}`] };
   }

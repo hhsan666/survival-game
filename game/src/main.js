@@ -10,7 +10,7 @@ import { attachInput, isHeld, took, takeClicks, takeWheel, digitPressed, clearPr
 import { createCamera, updateCamera, drawSky, drawBackdrop, drawGround, drawNodes, drawStructures, drawLighting, drawWeather, drawForeground, GROUND_SY } from './view/scene.js';
 import { drawTamsin, drawPip, drawCreatures, spawnFx, drawParticles, emitEmbers } from './view/actors.js';
 import { drawTitle, drawJournal, drawDusk, drawResults, drawPause } from './view/screens.js';
-import { drawTopBand, drawBottomBand, drawEdgeWarnings, drawBanner, drawFloaters, drawBuildBar, drawCraftPanel, drawHint, drawBuildGhost, drawBuiltLabels } from './view/hud.js';
+import { drawTopBand, drawFenMap, drawBottomBand, drawEdgeWarnings, drawBanner, drawFloaters, drawBuildBar, drawCraftPanel, drawHint, drawBuildGhost, drawBuiltLabels } from './view/hud.js';
 
 // ---------------------------------------------------------------- runs and records
 
@@ -308,6 +308,7 @@ function render() {
   const run = app.run;
   drawWorld(run);
   drawTopBand(ctx, run);
+  if (!run.over) drawFenMap(ctx, run, app.cam, app.t);
   drawBottomBand(ctx, run, app.hits, app.t);
   if (!run.over) {
     drawBanner(ctx, run);

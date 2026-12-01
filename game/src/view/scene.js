@@ -870,6 +870,26 @@ export function drawLighting(ctx, darkCanvas, run, cam, t) {
     ctx.fillStyle = g;
     ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
   }
+  // On wet ground each light lies in a long broken streak under itself.
+  if (run.weatherNow === 'drizzle') {
+    for (const l of lights) {
+      if (l.kind === 'torch') continue;
+      const [sx, sy] = worldToScreen(cam, l.x, groundY(run.fen, l.x) + 6);
+      const warm = l.kind === 'lantern' ? '255,220,140' : '255,150,70';
+      for (let k = 0; k < 7; k += 1) {
+        const y = sy + k * 4.5 * cam.zoom;
+        const half = (l.r * 0.42 - k * 6) * cam.zoom * (0.85 + 0.15 * Math.sin(t * 3 + k * 1.7 + l.x));
+        if (half <= 2) continue;
+        const a = 0.34 * Math.min(1, night * 1.3) * (1 - k / 7);
+        const g = ctx.createLinearGradient(sx - half, 0, sx + half, 0);
+        g.addColorStop(0, `rgba(${warm},0)`);
+        g.addColorStop(0.5, `rgba(${warm},${a})`);
+        g.addColorStop(1, `rgba(${warm},0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(sx - half + Math.sin(t * 2 + k) * 3, y, half * 2, 1.6 * cam.zoom);
+      }
+    }
+  }
   // A warm halo on Tamsin herself, so she reads in front of anything that crowds her at night.
   const p = run.player;
   if (p.alive) {
