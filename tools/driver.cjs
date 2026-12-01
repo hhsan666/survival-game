@@ -67,9 +67,9 @@ function makeBot(page) {
   }
 
   /** Gather from the nearest node of a kind until `want` more of `item` are in the satchel. */
-  async function gather(kind, item, want, { near, maxNodes = 4 } = {}) {
+  async function gather(kind, item, want, { near, maxNodes = 4, skip = [] } = {}) {
     const start = count(await snap(), item);
-    const tried = new Set();
+    const tried = new Set(skip);
     for (let n = 0; n < maxNodes; n += 1) {
       let s = await snap();
       if (count(s, item) - start >= want || s.run.over) break;

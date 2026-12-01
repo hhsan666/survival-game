@@ -40,8 +40,9 @@ async function main() {
     const campX = willow.x + (willow.x < campCenter ? 150 : -150);
     console.log('camp at', Math.round(campX), 'willow at', Math.round(willow.x));
 
-    // Day 1: wood and resin from the willow carr, stone and flint from the hummock, reeds near camp.
-    await bot.gather('willow', 'wood', 12, { near: campX - 300, maxNodes: 5 });
+    // Day 1: wood and resin from the willow carr (sparing the camp's own willow for the day scene), stone and flint
+    // from the hummock, reeds near camp.
+    await bot.gather('willow', 'wood', 12, { near: campX - 300, maxNodes: 5, skip: [willow.x] });
     await bot.gather('deadfall', 'wood', 3);
     await bot.gather('rock', 'stone', 4, { near: 500 });
     s = await bot.snap();
@@ -64,7 +65,7 @@ async function main() {
     await bot.craft(3); // pitch torch (if resin was found)
     if (process.env.MORE_BUILDS === '1') {
       // A snare outside the east wall and a lantern pole inside the camp.
-      await bot.gather('willow', 'wood', 3, { near: campX - 700, maxNodes: 2 });
+      await bot.gather('willow', 'wood', 3, { near: campX - 700, maxNodes: 2, skip: [willow.x] });
       await bot.craft(0); // reed rope
       await bot.walkTo(campX + 190);
       await bot.build(3, 1); // snare trap, outside the east wall
