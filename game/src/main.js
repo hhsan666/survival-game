@@ -282,9 +282,9 @@ function drawWorld(run, opts = {}) {
   drawWeather(ctx, run, t);
   drawForeground(ctx, run, cam, t);
   if (!opts.demo) {
-    drawBuiltLabels(ctx, run, cam);
+    const labels = drawBuiltLabels(ctx, run, cam);
     drawCreatures(ctx, run, cam, t, { bodies: false, avoid: p, below: run.banner && !run.over ? VIEW.topBand + 130 : 0 });
-    drawFloaters(ctx, run, cam);
+    drawFloaters(ctx, run, cam, labels);
     drawEdgeWarnings(ctx, run, cam, t);
   }
 }
