@@ -94,13 +94,15 @@ async function main() {
     await holdCamp(bot, campX, async () => false, 1);
     // Later nights before the cover night: hold the camp through each, feed the fire, rest the day away.
     for (let night = 2; night < COVER_NIGHT; night += 1) {
+      await prepareCamp(bot, campX);
       await feedFire(bot, 2);
       await bot.restUntil((q) => q.run.dusk || q.run.clock.isNight, 200000);
       await duskChoice(bot);
       await holdCamp(bot, campX, async () => false, night);
       console.log(`night ${night} held`, JSON.stringify((await bot.snap()).run.vitals));
     }
-    // The cover night: feed the fire, rest to dusk, then the pack.
+    // The cover night: ready the camp, feed the fire, rest to dusk, then the pack.
+    if (COVER_NIGHT > 2) await prepareCamp(bot, campX);
     await feedFire(bot, 2);
     await bot.restUntil((q) => q.run.dusk || q.run.clock.isNight, 200000);
     await duskChoice(bot);
@@ -142,6 +144,33 @@ async function main() {
     await browser.close();
     server.kill();
   }
+}
+
+/** A day's chores before the night: wood, reeds and peat, walls rebuilt each side of the fire, a fresh torch. */
+async function prepareCamp(bot, campX) {
+  let s = await bot.snap();
+  if (s.run.over || s.run.clock.isNight) return;
+  await bot.gather('willow', 'wood', 6, { near: campX, maxNodes: 3 });
+  await bot.gather('deadfall', 'wood', 2, { near: campX, maxNodes: 2 });
+  await bot.gather('reeds', 'reed', 4, { near: campX, maxNodes: 2 });
+  await bot.gather('peat', 'peat', 3, { near: campX, maxNodes: 2 });
+  s = await bot.snap();
+  const fire = s.run.structures.find((x) => x.id === 'campfire');
+  const fx = fire ? fire.x : campX;
+  const walls = s.run.structures.filter((x) => x.id === 'palisade' || x.id === 'stakes');
+  if (!walls.some((w) => w.x < fx)) {
+    await bot.walkTo(fx - 100);
+    await bot.build(1, -1);
+  }
+  if (!walls.some((w) => w.x > fx)) {
+    await bot.walkTo(fx + 100);
+    await bot.build(1, 1);
+  }
+  s = await bot.snap();
+  if (!s.run.satchel.some((x) => x && x.id === 'torch')) await bot.craft(3);
+  await bot.walkTo(campX - 30);
+  await bot.selectSlotOf('torch');
+  console.log('camp ready', JSON.stringify(s.run.structures.map((x) => `${x.id}:${Math.round(x.hp)}`)));
 }
 
 async function feedFire(bot, times) {
