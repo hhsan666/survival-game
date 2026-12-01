@@ -95,8 +95,73 @@ export function drawTopBand(ctx, run) {
   // Weather and the camp's goal.
   const goal = goalProgress(run);
   text(ctx, run.weatherNow.toUpperCase(), W - 12, 17, 12, '#bcd2e6', 'right');
+  ctx.font = font(12);
+  drawWeatherIcon(ctx, run.weatherNow, W - 26 - ctx.measureText(run.weatherNow.toUpperCase()).width, 11, c.isNight);
   const goalText = run.camp.id === 'endless' ? `Endless Fen · nights survived ${run.stats.nightsSurvived}` : `${goal.done ? '★ ' : ''}${run.camp.goal.label} ${goal.have}/${goal.need}`;
   text(ctx, goalText, W - 12, 34, 12, goal.done ? '#ffd27a' : '#efe2c4', 'right', 'normal');
+}
+
+/** A small picture of the weather beside its name: rain cloud, fog, frost, or sun and moon when clear. */
+function drawWeatherIcon(ctx, kind, x, y, night) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineCap = 'round';
+  if (kind === 'drizzle' || kind === 'fog') {
+    ctx.fillStyle = '#bcd2e6';
+    ctx.beginPath();
+    ctx.arc(-5, 1, 4.5, 0, Math.PI * 2);
+    ctx.arc(1, -2, 6, 0, Math.PI * 2);
+    ctx.arc(7, 1, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-5, 1, 12, 4.5);
+    ctx.strokeStyle = kind === 'drizzle' ? '#8fc0ff' : '#d9e2ea';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < 3; i += 1) {
+      if (kind === 'drizzle') {
+        ctx.moveTo(-4 + i * 5, 8);
+        ctx.lineTo(-6 + i * 5, 13);
+      } else {
+        ctx.moveTo(-8 + (i % 2) * 3, 8 + i * 3);
+        ctx.lineTo(8 + (i % 2) * 3, 8 + i * 3);
+      }
+    }
+    ctx.stroke();
+  } else if (kind === 'frost') {
+    ctx.strokeStyle = '#e6f2ff';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let i = 0; i < 3; i += 1) {
+      const a = (i * Math.PI) / 3;
+      ctx.moveTo(Math.cos(a) * -7, 4 + Math.sin(a) * -7);
+      ctx.lineTo(Math.cos(a) * 7, 4 + Math.sin(a) * 7);
+    }
+    ctx.stroke();
+  } else if (night) {
+    ctx.fillStyle = '#eef0f6';
+    ctx.beginPath();
+    ctx.arc(0, 4, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2c1d12';
+    ctx.beginPath();
+    ctx.arc(3, 2, 5, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#ffe08a';
+    ctx.strokeStyle = '#ffe08a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 4, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i * Math.PI) / 4;
+      ctx.moveTo(Math.cos(a) * 6.5, 4 + Math.sin(a) * 6.5);
+      ctx.lineTo(Math.cos(a) * 9, 4 + Math.sin(a) * 9);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** The bottom band: satchel on the left, then three explanation cards. Clickable regions go into hits. */
