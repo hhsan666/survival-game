@@ -62,6 +62,15 @@ async function main() {
     await bot.build(4, -1); // drying rack beside the fire
     await bot.craft(2); // eel spear
     await bot.craft(3); // pitch torch (if resin was found)
+    if (process.env.MORE_BUILDS === '1') {
+      // A snare outside the east wall and a lantern pole inside the camp.
+      await bot.gather('willow', 'wood', 3, { near: campX, maxNodes: 2 });
+      await bot.craft(0); // reed rope
+      await bot.walkTo(campX + 190);
+      await bot.build(3, 1); // snare trap
+      await bot.walkTo(campX - 10);
+      await bot.build(5, -1); // lantern pole
+    }
     s = await bot.snap();
     console.log('built', JSON.stringify(s.run.structures.map((x) => x.id)), 'clock', s.run.clock.label);
 
