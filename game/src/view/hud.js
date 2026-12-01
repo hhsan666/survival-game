@@ -490,8 +490,8 @@ export function drawBuiltLabels(ctx, run, cam) {
   const [px, pHead] = worldToScreen(cam, p.x, p.y - 96);
   const placed = [];
   for (const s of run.structures) {
-    const [sx0, sy0] = worldToScreen(cam, s.x, (run.fen.samples[Math.floor(s.x / run.fen.step)] ?? 0) - BUILT_HEIGHT[s.id] - 10);
-    if (sx0 < 30 || sx0 > W - 30) continue;
+    const [sx, sy0] = worldToScreen(cam, s.x, (run.fen.samples[Math.floor(s.x / run.fen.step)] ?? 0) - BUILT_HEIGHT[s.id] - 10);
+    if (sx < 30 || sx > W - 30) continue;
     let label;
     if (s.id === 'campfire' || s.id === 'brazier') label = `YOUR ${ITEMS[s.id].name.toUpperCase()} · ${s.fuel > 0 ? `${Math.round(s.fuel)}s` : 'OUT'}`;
     else if (s.id === 'rack') label = s.drying.length ? `YOUR DRYING RACK · ${s.drying.length} eel${s.drying.length === 1 ? '' : 's'}` : 'YOUR DRYING RACK';
@@ -500,7 +500,6 @@ export function drawBuiltLabels(ctx, run, cam) {
     else label = `YOUR ${ITEMS[s.id].name.replace('Reed ', '').toUpperCase()} ${Math.round(s.hp)}/${s.maxHp}`;
     ctx.font = font(11);
     const w = ctx.measureText(label).width + 12;
-    const sx = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, sx0));
     let sy = sy0;
     if (Math.abs(sx - px) < w / 2 + 36 * cam.zoom && sy > pHead - 20) sy = pHead - 22;
     for (const q of placed) if (Math.abs(q.x - sx) < (q.w + w) / 2 && Math.abs(q.y - sy) < 18) sy = q.y - 19;
@@ -514,7 +513,6 @@ export function drawBuiltLabels(ctx, run, cam) {
     ctx.stroke();
     text(ctx, label, sx, sy, 11, hurt ? '#a8221a' : '#3a2412', 'center');
   }
-  return placed;
 }
 
 /** The big headline: night falls, a goal is done, a pack charges. */
@@ -534,16 +532,11 @@ export function drawBanner(ctx, run) {
 }
 
 /** Floating numbers and pickups; those about Tamsin float beside her, never over her. */
-export function drawFloaters(ctx, run, cam, labels = []) {
+export function drawFloaters(ctx, run, cam) {
   for (const f of run.floaters) {
     const nearPlayer = Math.abs(f.x - run.player.x) < 8;
     const fx = nearPlayer ? f.x + (run.player.facing > 0 ? -60 : 60) : f.x;
-    let [sx, sy] = worldToScreen(cam, fx, f.y - f.t * 30);
-    // A floater never sits on a building's label: it rises clear of it.
-    ctx.font = font(17);
-    const w = ctx.measureText(f.text).width;
-    sx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, sx));
-    for (const q of labels) if (Math.abs(q.x - sx) < (q.w + w) / 2 && sy > q.y - 30 && sy < q.y + 22) sy = q.y - 30;
+    const [sx, sy] = worldToScreen(cam, fx, f.y - f.t * 30);
     ctx.globalAlpha = Math.max(0, 1 - f.t / 1.6);
     outlinedText(ctx, f.text, sx, sy, 17, f.color, '#120804', 'center', 5);
   }

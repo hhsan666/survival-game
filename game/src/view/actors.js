@@ -237,10 +237,9 @@ export function drawCreatures(ctx, run, cam, t, opts = {}) {
   }
 }
 
-export function stateTag(ctx, x0, y, label, color) {
+export function stateTag(ctx, x, y, label, color) {
   ctx.font = font(12);
   const w = ctx.measureText(label).width + 12;
-  const x = Math.max(w / 2 + 2, Math.min(1022 - w / 2, x0));
   ctx.fillStyle = 'rgba(16,10,8,0.82)';
   ctx.beginPath();
   ctx.roundRect(x - w / 2, y - 16, w, 17, 5);

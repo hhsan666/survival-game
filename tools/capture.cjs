@@ -138,14 +138,12 @@ async function main() {
       const close = q.run.creatures.filter((c) => c.kind === 'hound' && Math.abs(c.x - p.x) < 190);
       const hot = close.some((c) => c.state === 'LUNGE' || c.state === 'CHARGE');
       const stalkerInView = COVER_NIGHT < 3 || q.run.creatures.some((c) => c.kind === 'stalker' && Math.abs(c.x - p.x) < 300);
-      // A pack on Tamsin with one hound charging, or any hound close while a banner names the night's danger.
-      const ready = (close.length >= 2 && hot) || (q.run.banner && close.length >= 1);
-      if (q.run.clock.isNight && ready && stalkerInView && covers < 10) {
+      if (q.run.clock.isNight && close.length >= 2 && hot && stalkerInView && covers < 8) {
         await shot(`cover-${covers}`);
         console.log(`cover-${covers}`, JSON.stringify({ banner: q.run.banner, say: q.run.say, weather: q.run.weather, close: close.length }));
         covers += 1;
       }
-      return covers >= 10 || (nightStart !== null && q.run.time - nightStart > (COVER_NIGHT >= 3 ? 55 : 40));
+      return covers >= 8 || (nightStart !== null && q.run.time - nightStart > (COVER_NIGHT >= 3 ? 55 : 40));
     }, COVER_NIGHT);
     // Let the night take her: put the torch away (an empty hand gives no light) and step out toward the pack.
     s = await bot.snap();
