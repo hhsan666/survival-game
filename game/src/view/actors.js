@@ -222,6 +222,7 @@ export function drawCreatures(ctx, run, cam, t, opts = {}) {
   const [px, pHead] = p ? worldToScreen(cam, p.x, p.y - 96) : [0, 0];
   const [, pFeet] = p ? worldToScreen(cam, p.x, p.y) : [0, 0];
   const halfW = 34 * cam.zoom;
+  const tags = [];
   for (const c of run.creatures) {
     if (c.kind === 'hog' && c.state === 'GRAZE' && !opts.allTags) continue;
     const top = c.kind === 'stalker' ? 160 : c.kind === 'wisp' ? 30 : c.kind === 'hog' ? 58 : 52;
@@ -237,6 +238,12 @@ export function drawCreatures(ctx, run, cam, t, opts = {}) {
     ctx.font = font(12);
     const tw = ctx.measureText(c.state).width + 12;
     for (const q of opts.labels ?? []) if (Math.abs(q.x - sx) < (q.w + tw) / 2 && sy > q.y - 18 && sy < q.y + 18) sy = q.y - 20;
+    // Nor on another tag, wherever the screen's edge has pushed them: the later one stacks above.
+    sx = Math.max(tw / 2 + 2, Math.min(1022 - tw / 2, sx));
+    for (let pass = 0; pass < 3; pass += 1) {
+      for (const q of tags) if (Math.abs(q.x - sx) < (q.w + tw) / 2 + 2 && Math.abs(q.y - sy) < 18) sy = q.y - 19;
+    }
+    tags.push({ x: sx, y: sy, w: tw });
     stateTag(ctx, sx, sy, c.state, DANGER[c.state] ?? '#d8d0c0');
   }
 }

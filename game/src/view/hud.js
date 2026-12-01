@@ -613,6 +613,7 @@ export function drawBanner(ctx, run) {
 
 /** Floating numbers and pickups; those about Tamsin float beside her, never over her. */
 export function drawFloaters(ctx, run, cam, labels = []) {
+  const placed = [];
   for (const f of run.floaters) {
     const nearPlayer = Math.abs(f.x - run.player.x) < 8;
     const fx = nearPlayer ? f.x + (run.player.facing > 0 ? -60 : 60) : f.x;
@@ -622,6 +623,11 @@ export function drawFloaters(ctx, run, cam, labels = []) {
     const w = ctx.measureText(f.text).width;
     sx = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, sx));
     for (const q of labels) if (Math.abs(q.x - sx) < (q.w + w) / 2 && sy > q.y - 30 && sy < q.y + 22) sy = q.y - 30;
+    // Nor on another floater: it stacks above the one already there.
+    for (let pass = 0; pass < 3; pass += 1) {
+      for (const q of placed) if (Math.abs(q.x - sx) < (q.w + w) / 2 && Math.abs(q.y - sy) < 21) sy = q.y - 22;
+    }
+    placed.push({ x: sx, y: sy, w });
     ctx.globalAlpha = Math.max(0, 1 - f.t / 1.6);
     outlinedText(ctx, f.text, sx, sy, 17, f.color, '#120804', 'center', 5);
   }
