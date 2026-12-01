@@ -473,12 +473,12 @@ export function drawStalker(ctx, c, dark, t) {
     ctx.lineTo(sway + k * 7, -176 - Math.abs(k) * -2);
     ctx.stroke();
   }
-  const eye = ctx.createRadialGradient(sway + 5, -142, 0, sway + 5, -142, 22);
-  eye.addColorStop(0, 'rgba(255,90,60,1)');
-  eye.addColorStop(0.4, 'rgba(255,70,40,0.45)');
+  const eye = ctx.createRadialGradient(sway + 5, -142, 0, sway + 5, -142, 13);
+  eye.addColorStop(0, 'rgba(255,90,60,0.95)');
+  eye.addColorStop(0.5, 'rgba(255,60,30,0.35)');
   eye.addColorStop(1, 'rgba(255,90,60,0)');
   ctx.fillStyle = eye;
-  ctx.fillRect(sway - 18, -166, 46, 48);
+  ctx.fillRect(sway - 9, -156, 28, 28);
   ctx.fillStyle = '#ffb090';
   ctx.fillRect(sway + 1, -143, 9, 2.5);
 }

@@ -147,6 +147,37 @@ export function drawBackdrop(ctx, run, cam) {
     else if (hash(i + 5) < 0.75) drawWillowSilhouette(ctx, sx, base, 0.6 + hash(i + 8) * 0.5);
     else drawDeadTree(ctx, sx, base, 0.7 + hash(i + 9) * 0.4);
   }
+  // The gloam: after dusk a faint teal-violet glow breathes along the far bank, and far lights drift in it.
+  if (dark > 0.45) {
+    const k = Math.min(1, (dark - 0.45) * 2);
+    const tt = run.time;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_SY + 6);
+    for (let sx = 0; sx <= VIEW.width + 16; sx += 16) {
+      const wx = sx + cam.x * 0.3;
+      ctx.lineTo(sx, GROUND_SY - 58 - Math.sin(wx * 0.006 + tt * 0.2) * 14 - Math.sin(wx * 0.017 - tt * 0.3) * 6);
+    }
+    ctx.lineTo(VIEW.width, GROUND_SY + 6);
+    const glow = ctx.createLinearGradient(0, GROUND_SY - 80, 0, GROUND_SY + 6);
+    glow.addColorStop(0, 'rgba(120,90,200,0)');
+    glow.addColorStop(0.5, `rgba(90,150,190,${0.16 * k})`);
+    glow.addColorStop(1, `rgba(60,200,170,${0.24 * k})`);
+    ctx.fillStyle = glow;
+    ctx.fill();
+    for (let i = 0; i < 9; i += 1) {
+      const lx = ((hash(i + 333) * 1400 - cam.x * 0.3 + Math.sin(tt * 0.3 + i) * 30) % 1100 + 1100) % 1100 - 40;
+      const ly = GROUND_SY - 34 - hash(i + 444) * 26 + Math.sin(tt * 0.8 + i) * 4;
+      const a = k * (0.35 + 0.35 * Math.sin(tt * 2 + i * 1.9));
+      const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, 9);
+      g.addColorStop(0, `rgba(170,255,240,${a})`);
+      g.addColorStop(1, 'rgba(170,255,240,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(lx - 9, ly - 9, 18, 18);
+    }
+    ctx.restore();
+  }
   // Ground mist hugging the far bank.
   const mist = ctx.createLinearGradient(0, GROUND_SY - 70, 0, GROUND_SY + 10);
   mist.addColorStop(0, alpha(low, 0));
