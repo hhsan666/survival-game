@@ -165,6 +165,21 @@ check('the clock runs dawn, day, dusk, night in order', () => {
   assert(order.join(',') === 'dawn,day,dusk,night,dawn', order.join(','));
 });
 
+check('a lantern burns only from dusk to dawn, and resin refills it', () => {
+  const run = createRun({ camp: CAMPS[0], seed: 4 });
+  const lantern = createStructure('lantern', run.player.x + 40);
+  run.structures.push(lantern);
+  steps(run, 30);
+  assert(lantern.fuel === 300, `a lantern burned by day: ${lantern.fuel}`);
+  atNight(run);
+  steps(run, 20);
+  assert(lantern.fuel < 290 && lantern.fuel > 270, `a lantern did not burn at night: ${lantern.fuel}`);
+  addItem(run.satchel, 'resin', 1, 20);
+  lantern.fuel = 50;
+  stepRun(run, { ...idle(), stoke: true });
+  assert(lantern.fuel > 299 && countItem(run.satchel, 'resin') === 0, `resin did not refill it: ${lantern.fuel}`);
+});
+
 check('the dusk choice charges its cost', () => {
   const run = createRun({ camp: CAMPS[0], seed: 11 });
   addItem(run.satchel, 'wood', 6, 20);

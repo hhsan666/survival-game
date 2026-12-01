@@ -86,14 +86,15 @@ export function wallBetween(run, from, to) {
   return best;
 }
 
-/** Fuel burns (faster in rain unless it is the brazier), racks dry, flares fade. */
+/** Fuel burns (faster in rain unless it is the brazier; a lantern only from dusk to dawn), racks dry, flares fade. */
 export function tickStructures(run, dt, raining) {
+  const dark = run.clock.isNight || run.clock.phase === 'dusk';
   for (const s of run.structures) {
     s.age += dt;
     s.flare = Math.max(0, s.flare - dt * 0.8);
     s.hitFlash = Math.max(0, s.hitFlash - dt * 3);
     if (s.fuel !== undefined && s.fuel > 0) {
-      const rate = s.id === 'lantern' ? 1 : FIRE.burnRate * (raining && s.id === 'campfire' ? FIRE.rainBurnFactor : 1);
+      const rate = s.id === 'lantern' ? (dark ? 1 : 0) : FIRE.burnRate * (raining && s.id === 'campfire' ? FIRE.rainBurnFactor : 1);
       s.fuel = Math.max(0, s.fuel - rate * dt);
       if (s.fuel === 0) run.events.push({ t: run.time, kind: 'fire-out', text: `${s.id === 'lantern' ? 'Lantern' : 'Fire'} went out` });
     }
@@ -102,6 +103,13 @@ export function tickStructures(run, dt, raining) {
     }
   }
   run.structures = run.structures.filter((s) => s.hp > 0 || s.id === 'snare');
+}
+
+/** Refill a lantern with resin: it burns 300 s of dark. */
+export function refillLantern(s) {
+  s.fuel = 300;
+  s.flare = 1;
+  return 300;
 }
 
 /** Feed a fire: wood adds 60 s, peat 150 s; a brazier takes peat only. */

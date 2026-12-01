@@ -56,7 +56,7 @@ export const BUILDS = [
   { id: 'stakes', needs: { wood: 4, flint: 1 }, width: 30, hp: 60, why: 'Blocks + spikes 8/hit' },
   { id: 'snare', needs: { rope: 1, wood: 1 }, width: 30, hp: 1, why: 'Stuns 3s · 20 dmg' },
   { id: 'rack', needs: { wood: 3, reed: 2 }, width: 46, hp: 30, why: 'Dries eel → food' },
-  { id: 'lantern', needs: { wood: 2, resin: 1 }, width: 18, hp: 30, why: 'Light 110 · wisps flee' },
+  { id: 'lantern', needs: { wood: 2, resin: 1 }, width: 18, hp: 30, why: 'Lit dusk to dawn · wisps flee' },
   { id: 'brazier', needs: { stone: 4, clay: 2 }, width: 34, hp: 60, why: 'Light 200 · rainproof' },
   { id: 'hut', needs: { wood: 6, reed: 6 }, width: 92, hp: 90, why: 'Shelter · rest · warmth' },
 ];

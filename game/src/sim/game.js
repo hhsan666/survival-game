@@ -6,7 +6,7 @@ import { ITEMS, RECIPES, BUILDS, BUILD_BY_ID, createSatchel, addItem, removeItem
 import { clockOf, rollWeather, weatherOn } from './daynight.js';
 import { createVitals, tickVitals, hurt, consume } from './vitals.js';
 import { createFen, groundY, isWater, nodeInReach, gatherTime, gatherYield, NODE_KINDS, zoneAt } from './world.js';
-import { createStructure, placementProblem, tickStructures, nearestLitFire, stokeFire, fireLightAt, lightSources } from './structures.js';
+import { createStructure, placementProblem, tickStructures, nearestLitFire, stokeFire, refillLantern, fireLightAt, lightSources } from './structures.js';
 import { tickCreatures, hurtCreature, spawnCreature, BESTIARY } from './creatures.js';
 import { tickDirector, takeDuskChoice, analyzeFall } from './director.js';
 import { keepsakeEffects, goalProgress, seasonOf } from './campaign.js';
@@ -322,6 +322,15 @@ function eatSelected(run) {
 }
 
 function stokeNearest(run) {
+  // A low lantern within reach takes a lump of resin first.
+  const lantern = run.structures.find((s) => s.id === 'lantern' && s.fuel < 200 && Math.abs(s.x - run.player.x) < 70);
+  if (lantern && countItem(run.satchel, 'resin') > 0) {
+    removeItems(run.satchel, { resin: 1 });
+    const add = refillLantern(lantern);
+    run.events.push({ t: run.time, kind: 'stoke', text: 'Lantern refilled with resin' });
+    note(run, `Lantern refilled · ${add} s`, '#ffd27a', lantern.x, groundY(run.fen, lantern.x) - 110);
+    return add;
+  }
   const fire = nearestLitFire(run, run.player.x, 90) ?? run.structures.find((s) => (s.id === 'campfire' || s.id === 'brazier') && Math.abs(s.x - run.player.x) < 90);
   if (!fire) return fail(run, 'No fire within reach');
   const fuel = countItem(run.satchel, 'peat') > 0 ? 'peat' : fire.id === 'campfire' && countItem(run.satchel, 'wood') > 0 ? 'wood' : null;
@@ -479,6 +488,8 @@ export function contextHint(run) {
     const tool = selectedItem(run);
     return `E ${node.kind === 'eels' ? 'spear for eels' : 'gather'} · ${def.name} (${node.amount} left)${def.tool && def.tool !== tool ? ` · faster with ${ITEMS[def.tool].name}` : ''}`;
   }
+  const lantern = run.structures.find((s) => s.id === 'lantern' && s.fuel < 200 && Math.abs(s.x - p.x) < 70);
+  if (lantern) return `F refill the lantern with resin (${Math.round(lantern.fuel)} s left)`;
   if (nearestLitFire(run, p.x, 90)) return 'F stoke fire · C cook · hold R rest';
   return `${zoneAt(run.fen, p.x).name} · B build · C craft · Q eat`;
 }
