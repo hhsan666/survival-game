@@ -38,7 +38,7 @@ export function drawTitle(ctx, menu, records, t, hits) {
   });
   panel(ctx, 20, H - 118, 330, 100, { dark: true });
   text(ctx, 'HOW TO PLAY', 34, H - 94, 13, '#ffd27a');
-  ['A/D move · Shift run · Space jump', 'E gather / swing · Q eat · F stoke fire', 'B build · C craft · J journal · hold R rest', '1–0 or click: choose satchel slot'].forEach((l, i) => text(ctx, l, 34, H - 74 + i * 16, 12, '#efe2c4', 'left', 'normal'));
+  ['A/D move · Shift run · Space jump', 'E gather / swing · Q eat · F stoke fire or lantern', 'B build · C craft · J journal · hold R rest', '1–0 or click: choose satchel slot'].forEach((l, i) => text(ctx, l, 34, H - 74 + i * 16, 12, '#efe2c4', 'left', 'normal'));
   panel(ctx, W - 300, H - 118, 280, 100, { dark: true });
   text(ctx, 'RECORDS', W - 286, H - 94, 13, '#ffd27a');
   const stars = Object.values(records.stars).reduce((a, b) => a + b, 0);
