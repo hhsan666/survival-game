@@ -355,7 +355,7 @@ function hitPlayer(run, damage, cause, by) {
   }
   run.stats.damageTaken += damage;
   run.fx.push({ type: 'blood', x: p.x, y: p.y - 34 });
-  note(run, `−${damage} ${BESTIARY[cause]?.name ?? ''}`.trim(), '#ff5a4a', p.x, p.y - 84);
+  note(run, `−${damage} health${BESTIARY[cause] ? ` · ${BESTIARY[cause].name}` : ''}`, '#ff5a4a', p.x, p.y - 84);
   run.events.push({ t: run.time, kind: 'hurt', text: `${BESTIARY[cause]?.name ?? cause} hit for ${damage}` });
   if (dead) fallRun(run);
 }
