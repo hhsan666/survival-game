@@ -3,12 +3,13 @@
 //   node tools/capture.cjs [outDir]      (needs Playwright's Chromium; writes candidate JPEGs to outDir)
 const fs = require('node:fs');
 const path = require('node:path');
-const { ROOT, startServer, openGame, makeBot } = require('./driver.cjs');
+const { ROOT, startServer, openGame, makeBot, playFirstCamp } = require('./driver.cjs');
 
 const OUT = path.resolve(process.argv[2] ?? path.join(ROOT, 'tools', 'out'));
 const PORT = 8200 + Math.floor(Math.random() * 500);
 const SEED = Number(process.env.SEED ?? 11);
 const COVER_NIGHT = Number(process.env.COVER_NIGHT ?? 2);
+const CAMPAIGN_FIRST = process.env.CAMPAIGN_FIRST === '1';
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
@@ -21,6 +22,13 @@ async function main() {
     console.log(`shot ${name} (${fs.statSync(file).size} bytes)`);
   };
   try {
+    if (CAMPAIGN_FIRST) {
+      // The first camp of the campaign, won the ordinary way, so the journal and the results show progress.
+      const done = await playFirstCamp(bot, console.log);
+      console.log('first camp', JSON.stringify({ won: done.run?.won, stars: done.records.stars }));
+      await bot.press('Escape'); // back to the title, carrying no keepsake so the Endless run plays the same rules
+      await bot.wait(600);
+    }
     // Title → The Endless Fen.
     await bot.press('ArrowDown');
     await bot.press('ArrowDown');

@@ -140,4 +140,52 @@ function makeBot(page) {
   return { snap, wait, press, walkTo, face, gather, build, craft, selectSlotOf, restUntil, count };
 }
 
-module.exports = { ROOT, startServer, openGame, makeBot };
+/**
+ * Play the first camp (Heron Stile) from the title menu to its result with ordinary input: a fire, the palisade
+ * the camp asks for, two nights held by the fire. Returns the last snapshot.
+ */
+async function playFirstCamp(bot, log = () => {}) {
+  await bot.press('Enter');
+  await bot.wait(500);
+  let s = await bot.snap();
+  const campX = s.run.player.x;
+  await bot.gather('deadfall', 'wood', 3, { near: campX });
+  await bot.gather('willow', 'wood', 5, { near: campX - 400 });
+  await bot.gather('rock', 'stone', 2, { near: 400 });
+  await bot.gather('reeds', 'reed', 4, { near: campX });
+  await bot.walkTo(campX);
+  await bot.build(0, 1);
+  await bot.walkTo(campX - 80);
+  await bot.build(1, -1);
+  for (let night = 1; night <= 2; night += 1) {
+    const fire = (await bot.snap()).run.structures.find((x) => x.id === 'campfire');
+    for (let k = 0; k < 2 && fire; k += 1) {
+      const q = await bot.snap();
+      if (!q.run.satchel.some((x) => x && (x.id === 'wood' || x.id === 'peat'))) break;
+      await bot.walkTo(fire.x - 30, { tolerance: 12 });
+      await bot.press('KeyF');
+    }
+    await bot.restUntil((q) => q.run.dusk || q.run.clock.isNight || q.run.over, 240000);
+    s = await bot.snap();
+    if (s.run.dusk) await bot.press('Space');
+    for (let i = 0; i < 3000; i += 1) {
+      s = await bot.snap();
+      if (s.run.over || (!s.run.clock.isNight && s.run.stats.nightsSurvived >= night)) break;
+      const p = s.run.player;
+      const near = s.run.creatures.filter((c) => c.kind !== 'hog' && Math.abs(c.x - p.x) < 80)[0];
+      if (near) {
+        await bot.face(Math.sign(near.x - p.x) || 1);
+        await bot.press('KeyE');
+      } else {
+        if (s.run.vitals.hunger < 40) await bot.press('KeyQ');
+        await bot.wait(150);
+      }
+    }
+    log(`first camp, night ${night}: over=${s.run.over} won=${s.run.won} health=${Math.round(s.run.vitals.health)}`);
+    if (s.run.over) break;
+  }
+  await bot.wait(1500);
+  return bot.snap();
+}
+
+module.exports = { ROOT, startServer, openGame, makeBot, playFirstCamp };
