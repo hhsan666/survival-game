@@ -95,7 +95,8 @@ export function drawTopBand(ctx, run) {
   // Weather and the camp's goal.
   const goal = goalProgress(run);
   text(ctx, run.weatherNow.toUpperCase(), W - 12, 17, 12, '#bcd2e6', 'right');
-  text(ctx, `${goal.done ? '★ ' : ''}${run.camp.goal.label} ${goal.have}/${goal.need}`, W - 12, 34, 12, goal.done ? '#ffd27a' : '#efe2c4', 'right', 'normal');
+  const goalText = run.camp.id === 'endless' ? `Endless Fen · nights survived ${run.stats.nightsSurvived}` : `${goal.done ? '★ ' : ''}${run.camp.goal.label} ${goal.have}/${goal.need}`;
+  text(ctx, goalText, W - 12, 34, 12, goal.done ? '#ffd27a' : '#efe2c4', 'right', 'normal');
 }
 
 /** The bottom band: satchel on the left, then three explanation cards. Clickable regions go into hits. */
@@ -333,6 +334,7 @@ function threatCard(run) {
 function voiceCard(run) {
   if (run.say) return { title: run.say.who === 'pip' ? 'PIP THE CROW' : 'TAMSIN', portrait: run.say.who, lines: wrap(`“${run.say.text}”`, 30) };
   const g = goalProgress(run);
+  if (run.camp.id === 'endless') return { title: 'THE ENDLESS FEN', portrait: 'tamsin', lines: ['Packs grow every night.', `Night ${run.clock.day} · ${run.stats.nightsSurvived} survived so far`] };
   return { title: g.done ? 'GOAL ★ DONE' : 'CAMP GOAL', portrait: 'tamsin', lines: [...wrap(run.camp.goal.label, 30), `${g.have}/${g.need} · ${run.camp.nights - run.stats.nightsSurvived} night(s) left`] };
 }
 
@@ -395,7 +397,7 @@ export function drawFloaters(ctx, run, cam) {
     const fx = nearPlayer ? f.x + (run.player.facing > 0 ? -60 : 60) : f.x;
     const [sx, sy] = worldToScreen(cam, fx, f.y - f.t * 30);
     ctx.globalAlpha = Math.max(0, 1 - f.t / 1.6);
-    outlinedText(ctx, f.text, sx, sy, 16, f.color, '#140c08', 'center', 4);
+    outlinedText(ctx, f.text, sx, sy, 17, f.color, '#120804', 'center', 5);
   }
   ctx.globalAlpha = 1;
 }

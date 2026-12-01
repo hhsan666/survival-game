@@ -308,10 +308,11 @@ function drawNode(ctx, node, fill, dark, t) {
     case 'willow': {
       ctx.fillStyle = shade('#5a3a22', dark);
       ctx.beginPath();
+      const trunk = fill > 0 ? 96 : 16;
       ctx.moveTo(-9, 0);
-      ctx.quadraticCurveTo(-5, -50, -2, -96);
-      ctx.lineTo(5, -96);
-      ctx.quadraticCurveTo(8, -50, 11, 0);
+      ctx.quadraticCurveTo(-5, -trunk / 2, -2, -trunk);
+      ctx.lineTo(5, -trunk);
+      ctx.quadraticCurveTo(8, -trunk / 2, 11, 0);
       ctx.fill();
       if (fill > 0) {
         const r = 30 + 26 * fill;
@@ -329,8 +330,15 @@ function drawNode(ctx, node, fill, dark, t) {
           ctx.stroke();
         }
       } else {
-        ctx.fillStyle = shade('#c8a070', dark);
-        ctx.fillRect(-9, -10, 20, 4);
+        ctx.fillStyle = shade('#d8b080', dark);
+        ctx.beginPath();
+        ctx.ellipse(1, -16, 10, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = shade('#8a6a44', dark);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(1, -16, 5, 1.8, 0, 0, Math.PI * 2);
+        ctx.stroke();
       }
       break;
     }
@@ -367,20 +375,34 @@ function drawNode(ctx, node, fill, dark, t) {
       break;
     }
     case 'peat': {
-      const rows = Math.max(1, Math.ceil(3 * fill));
-      for (let r = 0; r < rows; r += 1) {
-        for (let c = 0; c < 3 - (r % 2); c += 1) {
-          const x = -30 + c * 20 + (r % 2) * 10;
-          ctx.fillStyle = shade(r % 2 ? '#5a3c28' : '#6b4a33', dark);
-          ctx.fillRect(x, -12 - r * 12, 19, 11);
-          ctx.strokeStyle = shade('#2c1d12', dark);
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x, -12 - r * 12, 19, 11);
-        }
+      const hgt = 14 + 26 * fill;
+      ctx.fillStyle = shade('#4a3222', dark);
+      ctx.beginPath();
+      ctx.moveTo(-36, 0);
+      ctx.lineTo(-30, -hgt);
+      ctx.quadraticCurveTo(0, -hgt - 6, 30, -hgt + 2);
+      ctx.lineTo(36, 0);
+      ctx.fill();
+      ctx.strokeStyle = shade('#6a4a33', dark);
+      ctx.lineWidth = 1.5;
+      for (let k = 1; k < 4; k += 1) {
+        ctx.beginPath();
+        ctx.moveTo(-32, -hgt + k * (hgt / 4));
+        ctx.quadraticCurveTo(0, -hgt + k * (hgt / 4) - 3, 33, -hgt + k * (hgt / 4) + 1);
+        ctx.stroke();
       }
-      ctx.fillStyle = shade('#8a6a4a', dark);
-      ctx.fillRect(18, -26, 3, 26);
-      ctx.fillRect(12, -30, 14, 5);
+      ctx.fillStyle = shade('#6f8f4a', dark);
+      ctx.beginPath();
+      ctx.ellipse(-2, -hgt - 2, 33, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let k = 0; k < Math.round(node.amount); k += 1) {
+        ctx.fillStyle = shade(k % 2 ? '#5a3c28' : '#6b4a33', dark);
+        ctx.save();
+        ctx.translate(40 + (k % 3) * 9, -5 - Math.floor(k / 3) * 7);
+        ctx.rotate(-0.15);
+        ctx.fillRect(-5, -3, 10, 6);
+        ctx.restore();
+      }
       break;
     }
     case 'rock': {
