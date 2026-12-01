@@ -303,6 +303,7 @@ function drawGraph(ctx, run, x, y, w, h) {
   // Event markers along the bottom.
   const marks = { build: ['▲', '#ffd27a'], hurt: ['✕', '#ff6a5a'], eat: ['●', '#b8f08a'], breach: ['!', '#ff3a2a'], dusk: ['◐', '#d9a0ff'], kill: ['✦', '#ffe08a'], choice: ['?', '#9fd8ff'] };
   let lastX = -99;
+  let lastRow = 0;
   for (const e of run.events) {
     const m = marks[e.kind];
     if (!m || e.t < t0) continue;
@@ -314,8 +315,9 @@ function drawGraph(ctx, run, x, y, w, h) {
     ctx.lineTo(ex, y + 24);
     ctx.stroke();
     text(ctx, m[0], ex, y + h - 6, 12, m[1], 'center');
-    if (ex - lastX > 70 && ['build', 'breach', 'dusk', 'kill'].includes(e.kind)) {
-      text(ctx, e.text.slice(0, 18), ex + 3, y + 34 + (Math.round(ex) % 3) * 12, 9, '#efe2c4', 'left', 'normal');
+    if (ex - lastX > 58 && ['build', 'breach', 'dusk', 'kill', 'pack'].includes(e.kind)) {
+      const label = e.kind === 'build' ? e.text.replace('Built ', '') : e.kind === 'breach' ? 'Wall lost' : e.kind === 'dusk' ? 'Dusk' : e.kind === 'pack' ? 'Pack charge' : 'Hunter down';
+      text(ctx, label, ex + 3, y + 34 + (lastRow = (lastRow + 1) % 3) * 12, 9, '#efe2c4', 'left', 'normal');
       lastX = ex;
     }
   }
