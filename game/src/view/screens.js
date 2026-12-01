@@ -277,7 +277,7 @@ export function drawResults(ctx, run, keepsakeOffer, chosenKeepsake, t, hits, pr
   const s = run.stats;
   const gathered = Object.values(s.gathered).reduce((a, b) => a + b, 0);
   const built = Object.values(s.built).reduce((a, b) => a + b, 0);
-  text(ctx, `Meals ${s.meals} · Gathered ${gathered} · Built ${built} · Crafted ${Object.values(s.crafted).reduce((a, b) => a + b, 0)} · Driven off ${s.kills} · Snared ${s.snared}`, x + 18, fy + 136, 12, '#5a3a22', 'left', 'normal');
+  text(ctx, `Meals ${s.meals} · Gathered ${gathered} · Built ${built} · Crafted ${Object.values(s.crafted).reduce((a, b) => a + b, 0)} · Scared off ${s.scares ?? 0} · Driven off ${s.kills} · Snared ${s.snared}`, x + 18, fy + 136, 12, '#5a3a22', 'left', 'normal');
   drawNightTable(ctx, run, x + 18, fy + 150, 520, previous);
   // Keepsakes: pick one to carry into the next run.
   const kx = x + 556;
