@@ -56,7 +56,7 @@ export function tickCreatures(run, dt) {
     if (c.gone) continue;
     c.timer += dt;
     c.cool = Math.max(0, c.cool - dt);
-    c.hurtFlash = Math.max(0, c.hurtFlash - dt * 3);
+    c.hurtFlash = Math.max(0, c.hurtFlash - dt * 1.6);
     c.anim += dt * (Math.abs(c.vx) / 60 + 1);
     if (c.kind === 'hound') tickHound(run, c, dt, clock);
     else if (c.kind === 'hog') tickHog(run, c, dt);

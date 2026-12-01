@@ -233,6 +233,10 @@ export function drawCreatures(ctx, run, cam, t, opts = {}) {
     }
     // While a banner is up, a tag under it drops just below its last line.
     if (opts.below && sy < opts.below && Math.abs(sx - 512) < 380) sy = opts.below;
+    // A tag never sits on the label of something Tamsin built: it rises above it.
+    ctx.font = font(12);
+    const tw = ctx.measureText(c.state).width + 12;
+    for (const q of opts.labels ?? []) if (Math.abs(q.x - sx) < (q.w + tw) / 2 && sy > q.y - 18 && sy < q.y + 18) sy = q.y - 20;
     stateTag(ctx, sx, sy, c.state, DANGER[c.state] ?? '#d8d0c0');
   }
 }
@@ -257,7 +261,7 @@ export function drawHound(ctx, c, dark, t) {
   ctx.scale(c.facing, 1);
   const run = ['CHARGE', 'LUNGE', 'FLEE'].includes(c.state);
   const gait = Math.sin(c.anim * (run ? 2.4 : 1.4));
-  const body = mix(c.hurtFlash > 0 ? '#ffffff' : '#2e2b45', '#090912', dark * 0.25);
+  const body = mix(mix('#2e2b45', '#ffffff', Math.min(1, c.hurtFlash * 1.5)), '#090912', dark * 0.25 * (1 - c.hurtFlash));
   const lunge = c.state === 'LUNGE' && c.timer > 0.22;
   ctx.rotate(lunge ? -0.18 : 0);
   if (run) {
@@ -345,7 +349,7 @@ export function drawHound(ctx, c, dark, t) {
 export function drawHog(ctx, c, dark, t) {
   ctx.scale(c.facing, 1);
   const charging = c.state === 'CHARGE';
-  const body = mix(c.hurtFlash > 0 ? '#ffffff' : '#5e4636', '#0a0a10', dark * 0.5);
+  const body = mix(mix('#5e4636', '#ffffff', Math.min(1, c.hurtFlash * 1.5)), '#0a0a10', dark * 0.5 * (1 - c.hurtFlash));
   const step = Math.sin(c.anim * (charging ? 3 : 1));
   ctx.strokeStyle = body;
   ctx.lineWidth = 7;
@@ -428,7 +432,7 @@ export function drawWisp(ctx, c, t) {
 
 export function drawStalker(ctx, c, dark, t) {
   ctx.scale(c.facing, 1);
-  const body = mix(c.hurtFlash > 0 ? '#ffffff' : '#1d2a22', '#020304', dark * 0.3);
+  const body = mix(mix('#1d2a22', '#ffffff', Math.min(1, c.hurtFlash * 1.5)), '#020304', dark * 0.3 * (1 - c.hurtFlash));
   const reach = ['RAKE', 'STRIKE'].includes(c.state) ? 1 : 0;
   const sway = Math.sin(t * 1.3 + c.phase) * 4;
   // A moonlit rim so the tall dark shape reads against the night sky.
