@@ -15,7 +15,7 @@
 - **Why you fell**: the results card shows health, hunger and warmth over the run with its events, the cause in numbers, two fixes, a replay of the final seconds at half speed, and a keepsake to carry into the next run.
 - **Progress**: 16 camps over four seasons (Thaw, Long Light, Rotfall, Rime), each with its own goal and stars, the Endless Fen, keepsakes and records, all in the Field Journal.
 
-Controls: A/D move · Shift run · Space jump · E gather or swing · Q eat · F stoke the fire · B build · C craft · J journal · hold R to rest by the fire · 1–0 or the mouse wheel choose a satchel slot · click works for every button and card.
+Controls: A/D move · Shift run · Space jump · E gather or swing · Q eat · F stoke the fire or refill a lantern with resin · B build · C craft · J journal · hold R to rest by the fire · 1–0 or the mouse wheel choose a satchel slot · click works for every button and card.
 
 Everything (art, sound, names and code) is made for this game: the art is drawn on a canvas by code, the sounds are synthesised with Web Audio, and there is no library and no network request.
 
