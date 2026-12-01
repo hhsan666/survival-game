@@ -155,8 +155,21 @@ async function prepareCamp(bot, campX) {
   await bot.gather('deadfall', 'wood', 2, { near: campX, maxNodes: 2 });
   await bot.gather('reeds', 'reed', 4, { near: campX, maxNodes: 2 });
   await bot.gather('peat', 'peat', 3, { near: campX, maxNodes: 2 });
+  // Food for the night: spear two eels and roast them at the fire.
+  await bot.selectSlotOf('spear');
+  await bot.gather('eels', 'eel', 2, { maxNodes: 3 });
   s = await bot.snap();
   const fire = s.run.structures.find((x) => x.id === 'campfire');
+  if (fire) {
+    await bot.walkTo(fire.x - 30, { tolerance: 12 });
+    for (let k = 0; k < bot.count(s, 'eel'); k += 1) await bot.craft(5);
+    s = await bot.snap();
+    if (s.run.vitals.hunger < 60 && bot.count(s, 'roastEel') > 0) {
+      await bot.selectSlotOf('roastEel');
+      await bot.press('KeyQ');
+    }
+  }
+  s = await bot.snap();
   const fx = fire ? fire.x : campX;
   const walls = s.run.structures.filter((x) => x.id === 'palisade' || x.id === 'stakes');
   if (!walls.some((w) => w.x < fx)) {
@@ -206,7 +219,7 @@ async function holdCamp(bot, campX, onTick, night) {
     if (await onTick(s)) return;
     if (!s.run.clock.isNight && s.run.stats.nightsSurvived >= night) return;
     const p = s.run.player;
-    const food = s.run.satchel.some((x) => x && ['berries', 'driedEel', 'roastEel', 'berryCake', 'stew', 'mushroom'].includes(x.id));
+    const food = s.run.satchel.some((x) => x && ['berries', 'driedEel', 'roastEel', 'berryCake', 'stew', 'mushroom', 'eel'].includes(x.id));
     if (s.run.vitals.hunger < 45 && food) await bot.press('KeyQ');
     const fire = s.run.structures.find((x) => x.id === 'campfire');
     if (fire && fire.fuel < 120 && (bot.count(s, 'peat') || bot.count(s, 'wood'))) {
