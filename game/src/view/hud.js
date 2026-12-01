@@ -340,7 +340,7 @@ function threatCard(run) {
 }
 
 function voiceCard(run) {
-  if (run.say) return { title: run.say.who === 'pip' ? 'PIP THE CROW' : 'TAMSIN', portrait: run.say.who, lines: wrap(`“${run.say.text}”`, 30) };
+  if (run.say) return { title: run.say.who === 'pip' ? 'PIP THE CROW' : 'TAMSIN', portrait: run.say.who, lines: wrap(`“${run.say.text}”`, 24) };
   const g = goalProgress(run);
   if (run.camp.id === 'endless') return { title: 'THE ENDLESS FEN', portrait: 'tamsin', lines: ['Packs grow every night.', `Night ${run.clock.day} · ${run.stats.nightsSurvived} survived so far`] };
   return { title: g.done ? 'GOAL ★ DONE' : 'CAMP GOAL', portrait: 'tamsin', lines: [...wrap(run.camp.goal.label, 30), `${g.have}/${g.need} · ${run.camp.nights - run.stats.nightsSurvived} night(s) left`] };

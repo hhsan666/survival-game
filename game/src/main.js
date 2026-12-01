@@ -313,7 +313,7 @@ function render() {
     drawBanner(ctx, run);
     drawBuildBar(ctx, run, app.cam, app.hits);
     if (app.craftOpen) drawCraftPanel(ctx, run, app.hits);
-    else if (!run.dusk && !run.buildMode) drawHint(ctx, contextHint(run));
+    else if (!run.dusk && !run.buildMode && !run.creatures.some((c) => c.kind !== 'hog' && Math.abs(c.x - run.player.x) < 320)) drawHint(ctx, contextHint(run));
     if (run.dusk) drawDusk(ctx, run, app.hits);
     if (app.paused) drawPause(ctx, app.hits);
   } else if (app.t - app.resultsAt > 0.8) {
