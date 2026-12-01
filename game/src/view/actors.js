@@ -231,6 +231,8 @@ export function drawCreatures(ctx, run, cam, t, opts = {}) {
       sx = px + (c.x >= p.x ? 1 : -1) * (halfW + 46);
       sy = Math.min(sy, pHead - 8);
     }
+    // While a banner is up, a tag under it drops just below its last line.
+    if (opts.below && sy < opts.below && Math.abs(sx - 512) < 380) sy = opts.below;
     stateTag(ctx, sx, sy, c.state, DANGER[c.state] ?? '#d8d0c0');
   }
 }
