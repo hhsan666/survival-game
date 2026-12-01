@@ -439,6 +439,17 @@ export function drawEdgeWarnings(ctx, run, cam, t) {
     .map((c) => ({ c, sx: worldToScreen(cam, c.x, c.y)[0] }))
     .filter((o) => o.sx <= 0 || o.sx >= W)
     .sort((a, b) => Math.abs(a.c.x - run.player.x) - Math.abs(b.c.x - run.player.x));
+  // A red glow on an edge with hunters close behind it, stronger the nearer they are (full at 15 m, none past 80 m).
+  for (const left of [true, false]) {
+    const near = off.filter((o) => (o.sx <= 0) === left).map((o) => Math.abs(o.c.x - run.player.x));
+    const k = near.length ? Math.max(0, Math.min(1, 1 - (Math.min(...near) - 150) / 650)) : 0;
+    if (k <= 0) continue;
+    const g = ctx.createLinearGradient(left ? 0 : W, 0, left ? 80 : W - 80, 0);
+    g.addColorStop(0, `rgba(216,67,58,${0.34 * k * (0.85 + 0.15 * Math.sin(t * 4))})`);
+    g.addColorStop(1, 'rgba(216,67,58,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(left ? 0 : W - 80, VIEW.topBand, 80, VIEW.height - VIEW.topBand - VIEW.bottomBand);
+  }
   const rows = { left: 0, right: 0 };
   for (const { c, sx } of off) {
     const d = Math.abs(c.x - run.player.x);
