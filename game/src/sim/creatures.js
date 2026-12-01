@@ -37,8 +37,6 @@ export const BESTIARY = {
   },
 };
 
-let nextCreatureId = 1;
-
 export function spawnCreature(run, kind, x) {
   const def = BESTIARY[kind];
   const c = {
@@ -49,25 +47,6 @@ export function spawnCreature(run, kind, x) {
   };
   run.creatures.push(c);
   return c;
-}
-
-function setState(c, state, timer = 0) {
-  if (c.state !== state) {
-    c.state = state;
-    c.timer = timer;
-  }
-}
-
-function moveToward(c, target, speed, dt) {
-  const dir = Math.sign(target - c.x);
-  c.vx = dir * speed;
-  if (dir !== 0) c.facing = dir;
-  c.x += c.vx * dt;
-}
-
-/** A pack is brave when this many hounds are hunting the player at once. */
-function packSize(run) {
-  return run.creatures.filter((o) => o.kind === 'hound' && !o.gone && ['STALK', 'CHARGE', 'LUNGE', 'GNAW'].includes(o.state)).length;
 }
 
 /** Advance every creature one step; hits on the player come back through run.hitPlayer. */
@@ -368,3 +347,24 @@ export function hurtCreature(run, c, amount, byPlayer) {
   }
   return false;
 }
+
+function setState(c, state, timer = 0) {
+  if (c.state !== state) {
+    c.state = state;
+    c.timer = timer;
+  }
+}
+
+function moveToward(c, target, speed, dt) {
+  const dir = Math.sign(target - c.x);
+  c.vx = dir * speed;
+  if (dir !== 0) c.facing = dir;
+  c.x += c.vx * dt;
+}
+
+/** A pack is brave when this many hounds are hunting the player at once. */
+function packSize(run) {
+  return run.creatures.filter((o) => o.kind === 'hound' && !o.gone && ['STALK', 'CHARGE', 'LUNGE', 'GNAW'].includes(o.state)).length;
+}
+
+let nextCreatureId = 1;

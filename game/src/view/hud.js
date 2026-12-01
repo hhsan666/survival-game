@@ -362,15 +362,20 @@ function wrap(str, n) {
 
 /** Hunters beyond the screen edge show as arrows with their distance, so danger is seen before it arrives. */
 export function drawEdgeWarnings(ctx, run, cam, t) {
-  for (const c of run.creatures) {
-    if (c.kind === 'hog' && c.state === 'GRAZE') continue;
-    const [sx] = worldToScreen(cam, c.x, c.y);
-    if (sx > 0 && sx < W) continue;
+  // Off-screen hunters, nearest first on each side, stacked so no two labels share a line.
+  const off = run.creatures
+    .filter((c) => !(c.kind === 'hog' && c.state === 'GRAZE') && Math.abs(c.x - run.player.x) <= 1000)
+    .map((c) => ({ c, sx: worldToScreen(cam, c.x, c.y)[0] }))
+    .filter((o) => o.sx <= 0 || o.sx >= W)
+    .sort((a, b) => Math.abs(a.c.x - run.player.x) - Math.abs(b.c.x - run.player.x));
+  const rows = { left: 0, right: 0 };
+  for (const { c, sx } of off) {
     const d = Math.abs(c.x - run.player.x);
-    if (d > 1000) continue;
     const left = sx <= 0;
+    const row = rows[left ? 'left' : 'right']++;
+    if (row > 3) continue;
     const x = left ? 18 : W - 18;
-    const y = GROUND_SY - 60 + (c.id % 3) * 26;
+    const y = GROUND_SY - 60 + row * 26;
     const pulse = 0.6 + 0.4 * Math.sin(t * 6);
     ctx.fillStyle = alpha('#d8433a', pulse);
     ctx.beginPath();

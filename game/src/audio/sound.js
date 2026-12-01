@@ -1,11 +1,5 @@
 // Every sound in Gloamfen is synthesised here with Web Audio: chops, hits, howls, fire, wind and frogs.
 
-let ac = null;
-let master = null;
-let windGain = null;
-let fireGain = null;
-let muted = false;
-
 export function unlockAudio() {
   if (ac || muted) return;
   try {
@@ -117,3 +111,10 @@ export function ambience(run, nearFire) {
   if (night > 0.5 && Math.random() < 0.02) tone({ freq: 900 + Math.random() * 300, to: 700, dur: 0.08, type: 'triangle', vol: 0.05 });
   if (nearFire > 0.3 && Math.random() < 0.05) burst({ freq: 3000, dur: 0.03, vol: 0.15 });
 }
+
+// Module state: the audio graph, made on the first key press or click.
+let ac = null;
+let master = null;
+let windGain = null;
+let fireGain = null;
+let muted = false;
