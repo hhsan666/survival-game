@@ -92,7 +92,7 @@ export function drawJournal(ctx, records, selectedCamp, t, hits) {
   ctx.lineTo(W / 2, H - 22);
   ctx.stroke();
   text(ctx, 'FIELD JOURNAL', 32, 44, 26, '#5a2a14');
-  text(ctx, HEADLINE_STATS, W / 2 - 18, 42, 12, '#7a4a2a', 'right');
+  text(ctx, HEADLINE_STATS, W - 32, 42, 12, '#7a4a2a', 'right');
   // Left page: the way across the fen.
   text(ctx, 'THE WAY ACROSS THE FEN', 32, 70, 14, '#7a2e1a');
   SEASONS.forEach((s, si) => {
