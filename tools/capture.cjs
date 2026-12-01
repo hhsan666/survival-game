@@ -176,9 +176,18 @@ async function prepareCamp(bot, campX) {
   await bot.gather('deadfall', 'wood', 2, { near: campX, maxNodes: 2 });
   await bot.gather('reeds', 'reed', 4, { near: campX, maxNodes: 2 });
   await bot.gather('peat', 'peat', 3, { near: campX, maxNodes: 2 });
-  // Food for the night: spear two eels and roast them at the fire.
+  // Food for the night: spear three eels, hang two on the rack to dry, roast the rest at the fire.
   await bot.selectSlotOf('spear');
-  await bot.gather('eels', 'eel', 2, { maxNodes: 3 });
+  await bot.gather('eels', 'eel', 3, { maxNodes: 3 });
+  s = await bot.snap();
+  const rack = s.run.structures.find((x) => x.id === 'rack');
+  if (rack && bot.count(s, 'eel') >= 2) {
+    await bot.selectSlotOf('berries');
+    await bot.walkTo(rack.x + 30, { tolerance: 10 });
+    await bot.face(-1);
+    await bot.press('KeyE');
+    await bot.press('KeyE');
+  }
   s = await bot.snap();
   const fire = s.run.structures.find((x) => x.id === 'campfire');
   if (fire) {

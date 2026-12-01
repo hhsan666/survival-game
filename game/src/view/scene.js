@@ -111,6 +111,22 @@ export function drawSky(ctx, run, cam, t) {
       ctx.fill();
     }
   }
+  // Birds crossing the day sky in loose skeins.
+  if (run.clock.sun > 0.55 && run.weatherNow !== 'drizzle') {
+    ctx.strokeStyle = 'rgba(40,40,50,0.55)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 7; i += 1) {
+      const bx = ((hash(i + 60) * 1400 + t * (18 + i * 2) - cam.x * 0.08) % 1300) - 140;
+      const by = VIEW.topBand + 70 + hash(i + 61) * 110 + Math.sin(t * 0.7 + i) * 6;
+      const flap = Math.sin(t * 7 + i * 1.3) * 3;
+      const s = 5 + hash(i + 62) * 3;
+      ctx.beginPath();
+      ctx.moveTo(bx - s, by - flap);
+      ctx.quadraticCurveTo(bx - s / 2, by - s / 2 - flap, bx, by);
+      ctx.quadraticCurveTo(bx + s / 2, by - s / 2 - flap, bx + s, by - flap);
+      ctx.stroke();
+    }
+  }
   // Slow clouds, tinted by the hour.
   const cloudColor = mix(low, '#ffffff', run.clock.sun * 0.5);
   for (let i = 0; i < 7; i += 1) {
@@ -291,6 +307,41 @@ export function drawGround(ctx, run, cam, t) {
         ctx.lineTo(mid + w + Math.sin(t * 1.7 + k) * 4, WORLD.waterLevel + 2 + k * 3);
         ctx.stroke();
       }
+    }
+  }
+  // By day a heron fishes at the near edge of each pool; it leaves at dusk.
+  if (run.clock.sun > 0.5) {
+    for (const pool of fen.pools) {
+      const hx = pool.x0 + 24;
+      if (hx < x0 || hx > x1) continue;
+      const hy = WORLD.waterLevel + 4;
+      const bob = Math.sin(t * 0.8 + pool.x0) * 1.5;
+      ctx.strokeStyle = '#4a4a52';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(hx - 3, hy);
+      ctx.lineTo(hx - 3, hy - 22);
+      ctx.moveTo(hx + 3, hy);
+      ctx.lineTo(hx + 2, hy - 22);
+      ctx.stroke();
+      ctx.fillStyle = '#8d96a3';
+      ctx.beginPath();
+      ctx.ellipse(hx, hy - 30 + bob, 11, 7, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#8d96a3';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(hx + 7, hy - 33 + bob);
+      ctx.quadraticCurveTo(hx + 4, hy - 46 + bob, hx + 10, hy - 52 + bob);
+      ctx.stroke();
+      ctx.fillStyle = '#e0b04a';
+      ctx.beginPath();
+      ctx.moveTo(hx + 10, hy - 54 + bob);
+      ctx.lineTo(hx + 22, hy - 51 + bob);
+      ctx.lineTo(hx + 10, hy - 50 + bob);
+      ctx.fill();
+      ctx.fillStyle = '#20242a';
+      ctx.fillRect(hx + 5, hy - 57 + bob, 7, 2);
     }
   }
   const g = ctx.createLinearGradient(0, -20, 0, bottom);
